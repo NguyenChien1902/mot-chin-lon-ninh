@@ -1,0 +1,1509 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dry Bean AI — Phân loại giống đậu khô</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --primary: #059669;
+      --primary-hover: #047857;
+      --primary-gradient: linear-gradient(135deg, #059669 0%, #10b981 50%, #0d9488 100%);
+      --accent: #10b981;
+      --accent-glow: rgba(16, 185, 129, 0.25);
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --slate-900: #0f172a;
+      --slate-800: #1e293b;
+      --slate-700: #334155;
+      --slate-600: #475569;
+      --slate-500: #64748b;
+      --slate-400: #94a3b8;
+      --slate-300: #cbd5e1;
+      --slate-200: #e2e8f0;
+      --slate-100: #f1f5f9;
+      --slate-50: #f8fafc;
+      --card-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.05), 0 1px 2px -1px rgba(15, 23, 42, 0.05);
+      --card-shadow-hover: 0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 8px 10px -6px rgba(15, 23, 42, 0.04);
+      --font: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font);
+      background-color: var(--slate-50);
+      background-image: 
+        linear-gradient(rgba(248, 250, 252, 0.88), rgba(248, 250, 252, 0.92)),
+        url('/static/dry-beans-bg.jpg');
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      background-repeat: no-repeat;
+      min-height: 100vh;
+      color: var(--slate-800);
+      -webkit-font-smoothing: antialiased;
+    }
+    .main-wrapper {
+      margin-left: 280px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      transition: margin-left .25s ease;
+    }
+    .header {
+      position: sticky;
+      top: 0; z-index: 40;
+      background: linear-gradient(135deg, #059669 0%, #10b981 50%, #0d9488 100%);
+      box-shadow: 0 4px 20px rgba(5, 150, 105, 0.2);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+    }
+    .header-inner {
+      max-width: 1440px; margin: 0 auto;
+      padding: 0 28px; height: 72px;
+      display: flex; align-items: center; justify-content: space-between; gap: 24px;
+    }
+    .header-left { display: flex; align-items: center; gap: 16px; }
+    .sidebar-toggle-btn {
+      display: none;
+      background: rgba(255, 255, 255, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      color: #ffffff;
+      font-size: 1.25rem;
+      border-radius: 10px;
+      padding: 6px 12px;
+      cursor: pointer;
+      line-height: 1;
+      transition: all .15s;
+    }
+    .sidebar-toggle-btn:hover {
+      background: rgba(255, 255, 255, 0.3);
+      color: #ffffff;
+    }
+    .header-logo { display: flex; align-items: center; gap: 14px; }
+    .header-logo-text h1 { color: #ffffff; font-size: 1.25rem; font-weight: 800; letter-spacing: -0.025em; line-height: 1.25; text-shadow: 0 1px 2px rgba(0,0,0,0.12); }
+    .header-right { display: flex; align-items: center; gap: 12px; }
+    .header-badge {
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      backdrop-filter: blur(8px);
+      border-radius: 999px; padding: 6px 14px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .header-badge-icon { font-size: 1rem; }
+    .header-badge-value { color: #ffffff; font-weight: 800; font-size: .95rem; font-family: var(--font-mono); }
+
+    .sidebar {
+      position: fixed; top: 0; left: 0; bottom: 0; width: 280px;
+      background: linear-gradient(180deg, #1e40af 0%, #172554 100%);
+      border-right: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 4px 0 24px rgba(30, 64, 175, 0.15);
+      z-index: 50;
+      display: flex; flex-direction: column;
+      transition: transform .25s ease;
+    }
+    .sidebar-header {
+      padding: 24px 20px 20px;
+      display: flex; align-items: center; gap: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .sidebar-logo { display: flex; align-items: center; gap: 12px; }
+    .sidebar-logo-text { color: #fff; font-weight: 800; font-size: 1.05rem; letter-spacing: -.02em; }
+    .sidebar-nav { padding: 20px 14px 10px; display: flex; flex-direction: column; gap: 6px; flex: 1; overflow-y: auto; }
+    .menu-link {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 16px; border-radius: 12px;
+      color: #bfdbfe; text-decoration: none;
+      font-weight: 600; font-size: .92rem;
+      transition: all .18s cubic-bezier(.4,0,.2,1);
+      position: relative;
+    }
+    .menu-link:hover { background: rgba(255,255,255,.12); color: #fff; transform: translateX(3px); }
+    .menu-link.active {
+      background: var(--primary-gradient);
+      color: #fff; box-shadow: 0 6px 20px rgba(16, 185, 129, 0.35);
+      position: relative; font-weight: 700;
+    }
+    .menu-link.active::before {
+      content: ''; position: absolute; left: 0; top: 50%; transform: translateY(-50%);
+      width: 4px; height: 26px; border-radius: 0 4px 4px 0; background: #fff;
+    }
+    .menu-icon { font-size: 1.15rem; width: 26px; text-align: center; }
+    .menu-label { flex: 1; }
+    .sidebar-footer {
+      padding: 16px 20px 24px; font-size: .72rem; color: #93c5fd;
+      text-align: center; line-height: 1.6; border-top: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .content { max-width: 1440px; margin: 0 auto; padding: 28px; width: 100%; }
+    .section-title {
+      font-size: 1.45rem; font-weight: 800; color: var(--slate-900);
+      display: flex; align-items: center; gap: 10px; margin-bottom: 6px;
+      letter-spacing: -0.025em;
+    }
+    .section-subtitle { color: var(--slate-500); font-size: .92rem; margin-bottom: 24px; font-weight: 450; }
+
+    .stat-card {
+      background: #fff; border-radius: 16px;
+      border: 1px solid var(--slate-200); padding: 20px;
+      box-shadow: var(--card-shadow);
+      transition: transform .2s ease, box-shadow .2s ease;
+      position: relative; overflow: hidden;
+    }
+    .stat-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--card-shadow-hover);
+    }
+    .stat-card .stat-label { font-size: .76rem; font-weight: 700; color: var(--slate-500); text-transform: uppercase; letter-spacing: .06em; }
+    .stat-card .stat-value { font-size: 1.85rem; font-weight: 800; color: var(--slate-900); font-family: var(--font-mono); letter-spacing: -0.03em; margin: 4px 0 2px; }
+    .stat-card .stat-note { font-size: .76rem; color: var(--slate-400); font-weight: 500; }
+    
+    .chart-box {
+      background: #fff; border-radius: 18px; border: 1px solid var(--slate-200);
+      padding: 22px; box-shadow: var(--card-shadow);
+      transition: box-shadow .2s ease;
+    }
+    .chart-box:hover { box-shadow: var(--card-shadow-hover); }
+    .chart-box h3 { font-size: 1rem; font-weight: 700; color: var(--slate-900); margin-bottom: 16px; letter-spacing: -0.01em; }
+
+    .feature-card {
+      background: #f8fafc; border-radius: 12px;
+      border: 1px solid var(--slate-200); padding: 8px 12px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+      transition: all .18s ease;
+    }
+    .feature-card:hover {
+      background: #fff;
+      border-color: var(--slate-300);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    }
+    .feature-card:focus-within {
+      background: #fff;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);
+    }
+    .feature-card label { font-size: .74rem; font-weight: 600; color: var(--slate-600); margin-bottom: 3px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .input-field {
+      border: 1px solid var(--slate-300); border-radius: 8px; transition: all .15s ease;
+      padding: 5px 10px; font-size: .88rem; font-weight: 600; background: #fff; color: var(--slate-900);
+      width: 100%; height: 32px; font-family: var(--font-mono);
+    }
+    .input-field:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2); outline: none; background: #fff; }
+    .input-field::placeholder { color: var(--slate-400); font-size: .8rem; }
+    .input-field.error { border-color: var(--danger); background: #fef2f2; box-shadow: 0 0 0 3px rgba(239,68,68,.12); }
+    .slider { accent-color: var(--primary); height: 4px; cursor: pointer; background: var(--slate-200); border-radius: 2px; margin-top: 5px; }
+
+    .btn-predict {
+      background: var(--primary-gradient);
+      color: #fff; font-weight: 700; padding: 11px 24px; border-radius: 12px;
+      transition: all .2s cubic-bezier(.4,0,.2,1); font-size: .92rem; letter-spacing: -.01em;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35); border: none; cursor: pointer;
+    }
+    .btn-predict:hover { transform: translateY(-1px); box-shadow: 0 8px 22px rgba(16, 185, 129, 0.45); filter: brightness(1.05); color: #fff; }
+    .btn-predict:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+    .btn-secondary {
+      background: #fff; color: var(--slate-700); font-weight: 700; padding: 11px 20px; border-radius: 12px;
+      border: 1px solid var(--slate-300); font-size: .92rem; transition: all .2s cubic-bezier(.4,0,.2,1);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); cursor: pointer;
+    }
+    .btn-secondary:hover { background: var(--slate-50); border-color: var(--slate-400); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06); }
+    .btn-secondary:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+
+    .result-card {
+      background: #ffffff;
+      border: 1px solid var(--slate-200); border-radius: 20px;
+      box-shadow: 0 10px 32px rgba(15, 23, 42, 0.07);
+      position: relative; overflow: hidden;
+    }
+    .result-card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px;
+      background: linear-gradient(90deg, #059669, #10b981, #14b8a6);
+    }
+    .result-header {
+      display: flex; align-items: center; gap: 18px;
+      padding: 18px 22px; background: #fff;
+      border-radius: 16px; border: 1px solid var(--slate-200);
+      box-shadow: var(--card-shadow);
+    }
+    .result-icon { font-size: 2.2rem; }
+    .result-name { font-size: 1.5rem; font-weight: 800; color: var(--slate-900); letter-spacing: -0.02em; }
+    .result-model-badge { font-size: .76rem; font-weight: 700; background: #ecfdf5; color: #047857; border: 1px solid rgba(16, 185, 129, 0.2); padding: 4px 12px; border-radius: 999px; }
+    .result-confidence { font-size: 1.85rem; font-weight: 800; color: #059669; font-family: var(--font-mono); }
+    .confidence-bar { height: 8px; background: var(--slate-100); border-radius: 999px; overflow: hidden; }
+    .confidence-bar-fill { height: 100%; border-radius: 999px; transition: width .4s ease; }
+
+    .compare-table { width: 100%; border-collapse: separate; border-spacing: 0; }
+    .compare-table th, .compare-table td { padding: 14px 18px; text-align: left; }
+    .compare-table th { background: var(--slate-50); font-weight: 700; color: var(--slate-600); font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; border-bottom: 1px solid var(--slate-200); }
+    .compare-table td { border-bottom: 1px solid var(--slate-100); font-size: .88rem; }
+    .compare-table tr:hover td { background: rgba(248, 250, 252, 0.8); }
+    .compare-table tr:last-child td { border-bottom: none; }
+    .compare-table .model-cell { font-weight: 700; color: var(--slate-900); }
+
+    .error-box { background: #fef2f2; border: 1.5px solid #fecaca; border-radius: 14px; padding: 14px 18px; }
+
+    .toast {
+      position: fixed; top: 24px; right: 24px; z-index: 1000;
+      background: #fff; border-radius: 14px; padding: 16px 22px;
+      box-shadow: 0 16px 40px rgba(15, 23, 42, 0.14); border-left: 4px solid var(--success); max-width: 420px;
+      animation: slideIn .3s cubic-bezier(.4,0,.2,1); font-weight: 600; font-size: .92rem;
+    }
+    .toast.error { border-left-color: var(--danger); }
+    @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loader { display: inline-block; width: 16px; height: 16px; border: 2.5px solid rgba(255,255,255,.3); border-top-color: #fff; border-radius: 50%; animation: spin .8s linear infinite; }
+
+    @media (max-width: 1024px) {
+      .sidebar { width: 240px; }
+      .main-wrapper { margin-left: 240px; }
+      .content { padding: 20px; }
+    }
+    @media (max-width: 768px) {
+      .sidebar { transform: translateX(-100%); width: 280px; }
+      .sidebar.open { transform: translateX(0); box-shadow: 0 0 40px rgba(15,23,42,.35); }
+      .main-wrapper { margin-left: 0; }
+      .header-inner { flex-wrap: wrap; height: auto; padding: 14px 20px; }
+      .header-badge { display: none; }
+      .content { padding: 16px; }
+      .menu-link { padding: 10px 14px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast" style="display:none;"></div>
+
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-logo">
+        <div>
+          <span class="sidebar-logo-text">Dry Bean AI</span>
+        </div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="#dashboard" class="menu-link active" data-tab="dashboard">
+        <span class="menu-icon">📊</span>
+        <span class="menu-label">Dashboard</span>
+      </a>
+      <a href="#predict" class="menu-link" data-tab="predict">
+        <span class="menu-icon">🔮</span>
+        <span class="menu-label">Dự đoán</span>
+      </a>
+      <a href="#models" class="menu-link" data-tab="models">
+        <span class="menu-icon">🧠</span>
+        <span class="menu-label">Mô hình</span>
+      </a>
+      <a href="#compare" class="menu-link" data-tab="compare">
+        <span class="menu-icon">⚖️</span>
+        <span class="menu-label">So sánh mô hình</span>
+      </a>
+      <a href="#smote" class="menu-link" data-tab="smote">
+        <span class="menu-icon">📈</span>
+        <span class="menu-label">SMOTE-Tomek</span>
+      </a>
+    </nav>
+    <div class="sidebar-footer">
+      📊 Dry Bean Dataset (KOKLU &amp; Ozkan, 2020) · 13.543 hạt · 7 giống · 4 mô hình ML
+    </div>
+  </aside>
+
+  <div class="main-wrapper">
+    <header class="header">
+      <div class="header-inner">
+        <div class="header-left">
+          <button id="sidebar-toggle" class="sidebar-toggle-btn" aria-label="Toggle menu">☰</button>
+          <div class="header-logo">
+            <div class="header-logo-text">
+              <h1>Phân loại giống đậu khô</h1>
+            </div>
+          </div>
+        </div>
+        <div class="header-right">
+          <span class="header-badge">
+            <span class="header-badge-icon">📈</span>
+            <strong class="header-badge-value" id="header-accuracy">92.32%</strong>
+          </span>
+        </div>
+      </div>
+    </header>
+
+    <main class="content">
+
+      <!-- ==================== VIEW 1: DASHBOARD ==================== -->
+      <div id="view-dashboard" class="page-view">
+        <section id="dashboard" class="mb-10">
+          <h2 class="section-title">📊 Dashboard</h2>
+          <p class="section-subtitle">Thống kê toàn bộ bộ dữ liệu &amp; so sánh 4 mô hình</p>
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+            <div class="stat-card">
+              <p class="stat-label">Số mẫu huấn luyện (Train)</p>
+              <p id="stat-samples" class="stat-value">9.480</p>
+              <p class="stat-note">70% bộ dữ liệu (sau khi lọc trùng)</p>
+            </div>
+            <div class="stat-card">
+              <p class="stat-label">Số đặc trưng</p>
+              <p id="stat-features" class="stat-value">—</p>
+              <p class="stat-note">12 kích thước + 4 hình dạng</p>
+            </div>
+            <div class="stat-card">
+              <p class="stat-label">Số giống đậu</p>
+              <p id="stat-classes" class="stat-value">—</p>
+              <p class="stat-note">7 giống đã đăng ký</p>
+            </div>
+            <div class="stat-card">
+              <p class="stat-label">Accuracy (Test)</p>
+              <p id="stat-accuracy" class="stat-value">—</p>
+              <p class="stat-note">Mô hình tốt nhất (MLP)</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="chart-box">
+              <h3>Phân bố lớp (Class Distribution)</h3>
+              <div class="relative" style="height:280px"><canvas id="class-chart"></canvas></div>
+            </div>
+            <div class="chart-box">
+              <h3>So sánh mô hình (Test Accuracy)</h3>
+              <div class="relative" style="height:280px"><canvas id="model-chart"></canvas></div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- ==================== VIEW: MÔ HÌNH ==================== -->
+      <div id="view-models" class="page-view hidden">
+        <section class="mb-10">
+          <h2 class="section-title">🧠 Giới thiệu các mô hình ML</h2>
+          <p class="section-subtitle">Thuật toán cốt lõi và đặc điểm của 4 mô hình phân loại đang sử dụng</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+
+            <!-- MLP -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md transition-all hover:-translate-y-0.5 relative overflow-hidden">
+              <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-emerald-500 to-teal-400"></div>
+              <div class="flex items-center gap-3 mb-3 mt-1">
+                <div class="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-xl">🧬</div>
+                <div>
+                  <p class="font-bold text-slate-900 text-sm leading-tight">MLP</p>
+                  <p class="text-[11px] text-slate-400 font-medium">Multi-Layer Perceptron</p>
+                </div>
+                <span class="ml-auto text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">92.32%</span>
+              </div>
+              <p class="text-xs text-slate-600 leading-relaxed">Mạng nơ-ron nhân tạo nhiều lớp ẩn, học các đặc trưng phi tuyến phức tạp thông qua lan truyền ngược (<em>backpropagation</em>). Hiệu quả cao với dữ liệu có nhiều chiều.</p>
+              <div class="mt-3 flex flex-wrap gap-1">
+                <span class="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full font-medium">Phi tuyến</span>
+                <span class="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full font-medium">Deep Learning</span>
+                <span class="text-[10px] bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full font-bold">🏆 Tốt nhất</span>
+              </div>
+            </div>
+
+            <!-- SVM -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md transition-all hover:-translate-y-0.5 relative overflow-hidden">
+              <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 to-indigo-400"></div>
+              <div class="flex items-center gap-3 mb-3 mt-1">
+                <div class="w-10 h-10 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-xl">📐</div>
+                <div>
+                  <p class="font-bold text-slate-900 text-sm leading-tight">SVM</p>
+                  <p class="text-[11px] text-slate-400 font-medium">Support Vector Machine</p>
+                </div>
+                <span class="ml-auto text-xs font-bold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-full">92.08%</span>
+              </div>
+              <p class="text-xs text-slate-600 leading-relaxed">Tìm siêu phẳng tối ưu (<em>optimal hyperplane</em>) tối đa hóa khoảng cách giữa các lớp. Dùng kernel RBF để xử lý dữ liệu không thể phân tách tuyến tính.</p>
+              <div class="mt-3 flex flex-wrap gap-1">
+                <span class="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full font-medium">Kernel RBF</span>
+                <span class="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full font-medium">Margin tối đa</span>
+              </div>
+            </div>
+
+            <!-- Logistic Regression -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md transition-all hover:-translate-y-0.5 relative overflow-hidden">
+              <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-violet-500 to-purple-400"></div>
+              <div class="flex items-center gap-3 mb-3 mt-1">
+                <div class="w-10 h-10 rounded-xl bg-violet-50 border border-violet-100 flex items-center justify-center text-xl">📈</div>
+                <div>
+                  <p class="font-bold text-slate-900 text-sm leading-tight">Logistic Regression</p>
+                  <p class="text-[11px] text-slate-400 font-medium">Hồi quy Logistic</p>
+                </div>
+                <span class="ml-auto text-xs font-bold text-violet-700 bg-violet-50 border border-violet-200 px-2 py-0.5 rounded-full">91.73%</span>
+              </div>
+              <p class="text-xs text-slate-600 leading-relaxed">Dùng hàm sigmoid / softmax để ước tính xác suất thuộc từng lớp. Mô hình tuyến tính cổ điển, diễn giải được, hội tụ nhanh với dữ liệu chuẩn hóa.</p>
+              <div class="mt-3 flex flex-wrap gap-1">
+                <span class="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full font-medium">Tuyến tính</span>
+                <span class="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full font-medium">Softmax</span>
+              </div>
+            </div>
+
+            <!-- Random Forest -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md transition-all hover:-translate-y-0.5 relative overflow-hidden">
+              <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-orange-400 to-amber-400"></div>
+              <div class="flex items-center gap-3 mb-3 mt-1">
+                <div class="w-10 h-10 rounded-xl bg-orange-50 border border-orange-100 flex items-center justify-center text-xl">🌲</div>
+                <div>
+                  <p class="font-bold text-slate-900 text-sm leading-tight">Random Forest</p>
+                </div>
+                <span class="ml-auto text-xs font-bold text-orange-700 bg-orange-50 border border-orange-200 px-2 py-0.5 rounded-full">91.63%</span>
+              </div>
+              <p class="text-xs text-slate-600 leading-relaxed">Tổ hợp nhiều cây quyết định (<em>ensemble</em>) xây trên mẫu ngẫu nhiên. Kết quả cuối là bầu chọn đa số, giảm thiểu overfitting hiệu quả.</p>
+              <div class="mt-3 flex flex-wrap gap-1">
+                <span class="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full font-medium">Ensemble</span>
+                <span class="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full font-medium">Bagging</span>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Chi tiết từng mô hình -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10">
+
+            <!-- MLP detail -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm relative overflow-hidden">
+              <div class="absolute top-0 left-0 bottom-0 w-1 bg-gradient-to-b from-emerald-500 to-teal-400 rounded-l-2xl"></div>
+              <div class="pl-3">
+                <div class="flex items-center gap-2 mb-3">
+                  <span class="text-lg">🧬</span>
+                  <h4 class="font-bold text-slate-900">MLP — Multi-Layer Perceptron</h4>
+                </div>
+                <div class="space-y-2 text-sm text-slate-600">
+                  <div class="flex gap-2"><span class="font-semibold text-slate-700 w-28 flex-shrink-0">Kiến trúc:</span><span>Input (16) → Dense (256, ReLU) → Dropout → Dense (128, ReLU) → Dropout → Output (7, Softmax)</span></div>
+                  <div class="flex gap-2"><span class="font-semibold text-slate-700 w-28 flex-shrink-0">Optimizer:</span><span>Adam, learning rate = 0.001</span></div>
+                  <div class="flex gap-2"><span class="font-semibold text-slate-700 w-28 flex-shrink-0">Regularization:</span><span>Dropout 0.3, Early Stopping</span></div>
+                  <div class="flex gap-2"><span class="font-semibold text-slate-700 w-28 flex-shrink-0">Ưu điểm:</span><span>Học đặc trưng phi tuyến phức tạp, accuracy cao nhất trong 4 mô hình</span></div>
+                  <div class="flex gap-2"><span class="font-semibold text-slate-700 w-28 flex-shrink-0">Nhược điểm:</span><span>Cần nhiều dữ liệu, khó diễn giải (black box)</span></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- SVM detail -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm relative overflow-hidden">
+              <div class="absolute top-0 left-0 bottom-0 w-1 bg-gradient-to-b from-blue-500 to-indigo-400 rounded-l-2xl"></div>
+              <div class="pl-3">
+                <div class="flex items-center gap-2 mb-3">
+                  <span class="text-lg">📐</span>
+                  <h4 class="font-bold text-slate-900">SVM — Support Vector Machine</h4>
+                </div>
+                <div class="space-y-2 text-sm text-slate-600">
+                  <div class="flex gap-2"><span class="font-semibold text-slate-700 w-28 flex-shrink-0">Kernel:</span><span>RBF (Radial Basis Function)</span></div>
+                  <div class="flex gap-2"><span class="font-semibold text-slate-700 w-28 flex-shrink-0">Tham số:</span><span>C = 10, gamma = 'scale', multi-class = OvR</span></div>
+                  <div class="flex gap-2"><span class="font-semibold text-slate-700 w-28 flex-shrink-0">Chuẩn hóa:</span><span>StandardScaler (bắt buộc với SVM)</span></div>
+                  <div class="flex gap-2"><span class="font-semibold text-slate-700 w-28 flex-shrink-0">Ưu điểm:</span><span>Hiệu quả với dữ liệu có margin rõ ràng, chống overfitting tốt</span></div>
+                  <div class="flex gap-2"><span class="font-semibold text-slate-700 w-28 flex-shrink-0">Nhược điểm:</span><span>Dự đoán chậm với tập dữ liệu lớn</span></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Logistic Regression detail -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm relative overflow-hidden">
+              <div class="absolute top-0 left-0 bottom-0 w-1 bg-gradient-to-b from-violet-500 to-purple-400 rounded-l-2xl"></div>
+              <div class="pl-3">
+                <div class="flex items-center gap-2 mb-3">
+                  <span class="text-lg">📈</span>
+                  <h4 class="font-bold text-slate-900">Logistic Regression</h4>
+                </div>
+                <div class="space-y-2 text-sm text-slate-600">
+                  <div class="flex gap-2"><span class="font-semibold text-slate-700 w-28 flex-shrink-0">Solver:</span><span>lbfgs, max_iter = 1000</span></div>
+                  <div class="flex gap-2"><span class="font-semibold text-slate-700 w-28 flex-shrink-0">Multi-class:</span><span>Softmax (multinomial)</span></div>
+                  <div class="flex gap-2"><span class="font-semibold text-slate-700 w-28 flex-shrink-0">Regularization:</span><span>L2 (Ridge), C = 1.0</span></div>
+                  <div class="flex gap-2"><span class="font-semibold text-slate-700 w-28 flex-shrink-0">Ưu điểm:</span><span>Nhanh, diễn giải được, cho xác suất từng lớp</span></div>
+                  <div class="flex gap-2"><span class="font-semibold text-slate-700 w-28 flex-shrink-0">Nhược điểm:</span><span>Giả định quan hệ tuyến tính giữa đặc trưng và log-odds</span></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Random Forest detail -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm relative overflow-hidden">
+              <div class="absolute top-0 left-0 bottom-0 w-1 bg-gradient-to-b from-orange-400 to-amber-400 rounded-l-2xl"></div>
+              <div class="pl-3">
+                <div class="flex items-center gap-2 mb-3">
+                  <span class="text-lg">🌲</span>
+                  <h4 class="font-bold text-slate-900">Random Forest</h4>
+                </div>
+                <div class="space-y-2 text-sm text-slate-600">
+                  <div class="flex gap-2"><span class="font-semibold text-slate-700 w-28 flex-shrink-0">Số cây:</span><span>n_estimators = 200</span></div>
+                  <div class="flex gap-2"><span class="font-semibold text-slate-700 w-28 flex-shrink-0">Max depth:</span><span>None (mở rộng đến khi thuần)</span></div>
+                  <div class="flex gap-2"><span class="font-semibold text-slate-700 w-28 flex-shrink-0">Feature:</span><span>max_features = 'sqrt', bootstrap = True</span></div>
+                  <div class="flex gap-2"><span class="font-semibold text-slate-700 w-28 flex-shrink-0">Ưu điểm:</span><span>Robust với nhiễu, cung cấp feature importance, ít cần chuẩn hóa</span></div>
+                  <div class="flex gap-2"><span class="font-semibold text-slate-700 w-28 flex-shrink-0">Nhược điểm:</span><span>Dự đoán chậm hơn với nhiều cây, bộ nhớ lớn</span></div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- ==================== GIẢM CHIỀU DỮ LIỆU (PCA & LDA) ==================== -->
+          <div class="mt-10">
+            <h3 class="section-title text-lg mb-2">📉 Thử nghiệm giảm chiều dữ liệu (Dimensionality Reduction)</h3>
+            <p class="section-subtitle">Đánh giá hiệu năng của bộ phân loại <strong>Logistic Regression</strong> khi giảm chiều từ 16 đặc trưng bằng PCA và LDA trên tập Train (9.480) · Val (2.031) · Test (2.032)</p>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+
+              <!-- PCA Card -->
+              <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm relative overflow-hidden">
+                <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-sky-500 to-cyan-400"></div>
+                <div class="flex items-center gap-3 mb-3">
+                  <div class="w-10 h-10 rounded-xl bg-sky-50 border border-sky-100 flex items-center justify-center text-xl">🔄</div>
+                  <div>
+                    <h4 class="font-bold text-slate-900 text-base">PCA (Principal Component Analysis)</h4>
+                    <p class="text-[11px] text-slate-400 font-medium">Giảm chiều không giám sát (Unsupervised)</p>
+                  </div>
+                  <span class="ml-auto text-xs font-bold text-sky-700 bg-sky-50 border border-sky-200 px-2.5 py-1 rounded-full">16 → 4 chiều (-75%)</span>
+                </div>
+                <p class="text-xs text-slate-600 leading-relaxed mb-4">Chiếu dữ liệu lên các trục phương sai lớn nhất mà không sử dụng nhãn lớp. Giảm mạnh số chiều từ 16 xuống còn <strong>4 thành phần chính</strong>, giúp tăng tốc độ huấn luyện nhưng làm giảm nhẹ độ chính xác do bỏ qua nhãn lớp.</p>
+
+                <div class="grid grid-cols-2 gap-3 pt-3 border-t border-slate-100">
+                  <div class="bg-slate-50 rounded-xl p-3 text-center border border-slate-100">
+                    <p class="text-[10px] uppercase font-bold text-slate-400 mb-1">Tập Validation (2.031)</p>
+                    <p class="text-xs text-slate-600 font-medium">Accuracy: <strong class="text-slate-900 font-mono">88.63%</strong></p>
+                    <p class="text-xs text-slate-600 font-medium">Macro F1: <strong class="text-sky-700 font-mono">89.09%</strong></p>
+                  </div>
+                  <div class="bg-sky-50/60 rounded-xl p-3 text-center border border-sky-100">
+                    <p class="text-[10px] uppercase font-bold text-sky-700 mb-1">Tập Test (2.032)</p>
+                    <p class="text-xs text-slate-600 font-medium">Accuracy: <strong class="text-slate-900 font-mono">88.29%</strong></p>
+                    <p class="text-xs text-slate-600 font-medium">Macro F1: <strong class="text-sky-700 font-mono">88.73%</strong></p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- LDA Card -->
+              <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm relative overflow-hidden">
+                <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-indigo-500 to-purple-400"></div>
+                <div class="flex items-center gap-3 mb-3">
+                  <div class="w-10 h-10 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-xl">🎯</div>
+                  <div>
+                    <h4 class="font-bold text-slate-900 text-base">LDA (Linear Discriminant Analysis)</h4>
+                    <p class="text-[11px] text-slate-400 font-medium">Giảm chiều có giám sát (Supervised)</p>
+                  </div>
+                  <span class="ml-auto text-xs font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2.5 py-1 rounded-full">16 → 6 chiều (-62.5%)</span>
+                </div>
+                <p class="text-xs text-slate-600 leading-relaxed mb-4">Tìm không gian con phân tách tối đa khoảng cách giữa 7 lớp đậu (số chiều tối đa = C - 1 = <strong>6 chiều</strong>). Nhờ tận dụng thông tin nhãn lớp, LDA giữ nguyên được độ chính xác tương đương 16 đặc trưng gốc mà dữ liệu lại gọn gàng hơn.</p>
+
+                <div class="grid grid-cols-2 gap-3 pt-3 border-t border-slate-100">
+                  <div class="bg-slate-50 rounded-xl p-3 text-center border border-slate-100">
+                    <p class="text-[10px] uppercase font-bold text-slate-400 mb-1">Tập Validation (2.031)</p>
+                    <p class="text-xs text-slate-600 font-medium">Accuracy: <strong class="text-slate-900 font-mono">91.19%</strong></p>
+                    <p class="text-xs text-slate-600 font-medium">Macro F1: <strong class="text-indigo-700 font-mono">92.35%</strong></p>
+                  </div>
+                  <div class="bg-indigo-50/60 rounded-xl p-3 text-center border border-indigo-100">
+                    <p class="text-[10px] uppercase font-bold text-indigo-700 mb-1">Tập Test (2.032)</p>
+                    <p class="text-xs text-slate-600 font-medium">Accuracy: <strong class="text-slate-900 font-mono">91.78%</strong></p>
+                    <p class="text-xs text-slate-600 font-medium">Macro F1: <strong class="text-indigo-700 font-mono">93.26%</strong></p>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+
+            <!-- Bảng so sánh PCA vs LDA vs Gốc -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm overflow-hidden mb-6">
+              <h4 class="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2">
+                <span>📊 Bảng đối chiếu hiệu năng với mô hình Logistic Regression</span>
+              </h4>
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm border-collapse">
+                  <thead>
+                    <tr class="bg-slate-50 border-b border-slate-200 text-left text-xs uppercase tracking-wider text-slate-500 font-bold">
+                      <th class="px-4 py-3">Phương pháp</th>
+                      <th class="px-4 py-3">Bản chất</th>
+                      <th class="px-4 py-3">Số chiều</th>
+                      <th class="px-4 py-3">Val Accuracy</th>
+                      <th class="px-4 py-3">Val Macro F1</th>
+                      <th class="px-4 py-3">Test Accuracy</th>
+                      <th class="px-4 py-3">Test Macro F1</th>
+                      <th class="px-4 py-3">Đánh giá hiệu năng</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr class="border-b border-slate-100 hover:bg-slate-50/80 transition-colors">
+                      <td class="px-4 py-3 font-bold text-slate-900">Gốc (Không giảm chiều)</td>
+                      <td class="px-4 py-3 text-xs text-slate-500">Dữ liệu gốc</td>
+                      <td class="px-4 py-3 font-mono font-bold text-slate-800">16 đặc trưng</td>
+                      <td class="px-4 py-3 font-mono text-slate-700">91.58%</td>
+                      <td class="px-4 py-3 font-mono text-slate-700">91.60%</td>
+                      <td class="px-4 py-3 font-mono font-bold text-slate-800">91.73%</td>
+                      <td class="px-4 py-3 font-mono text-slate-700">91.75%</td>
+                      <td class="px-4 py-3 text-xs"><span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-semibold">Mức đối chiếu (Baseline)</span></td>
+                    </tr>
+                    <tr class="border-b border-slate-100 hover:bg-slate-50/80 transition-colors">
+                      <td class="px-4 py-3 font-bold text-sky-700">PCA</td>
+                      <td class="px-4 py-3 text-xs text-slate-500">Unsupervised</td>
+                      <td class="px-4 py-3 font-mono font-bold text-sky-700">4 chiều (-75%)</td>
+                      <td class="px-4 py-3 font-mono text-slate-700">88.63%</td>
+                      <td class="px-4 py-3 font-mono text-slate-700">89.09%</td>
+                      <td class="px-4 py-3 font-mono font-bold text-slate-800">88.29%</td>
+                      <td class="px-4 py-3 font-mono text-slate-700">88.73%</td>
+                      <td class="px-4 py-3 text-xs"><span class="px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200 font-semibold">Nén mạnh, giảm nhẹ ~3.4% Acc</span></td>
+                    </tr>
+                    <tr class="hover:bg-slate-50/80 transition-colors">
+                      <td class="px-4 py-3 font-bold text-indigo-700">LDA</td>
+                      <td class="px-4 py-3 text-xs text-slate-500">Supervised</td>
+                      <td class="px-4 py-3 font-mono font-bold text-indigo-700">6 chiều (-62.5%)</td>
+                      <td class="px-4 py-3 font-mono text-slate-700">91.19%</td>
+                      <td class="px-4 py-3 font-mono text-slate-700">92.35%</td>
+                      <td class="px-4 py-3 font-mono font-bold text-emerald-600">91.78%</td>
+                      <td class="px-4 py-3 font-mono font-bold text-emerald-600">93.26%</td>
+                      <td class="px-4 py-3 text-xs"><span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold">🏆 Tốt nhất (Vượt nhẹ baseline)</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex justify-end mt-6">
+            <button type="button" onclick="window.location.hash='predict'; switchTab('predict');" class="btn-predict inline-flex items-center gap-2">🔮 Thử nghiệm dự đoán ngay →</button>
+          </div>
+        </section>
+      </div>
+
+      <!-- ==================== VIEW 2: DỰ ĐOÁN ==================== -->
+      <div id="view-predict" class="page-view hidden">
+        <section id="predict" class="mb-10">
+          <h2 class="section-title">🔮 Dự đoán giống đậu</h2>
+          <p class="section-subtitle">Nhập 16 đặc trưng hình thái của hạt đậu để phân loại giống</p>
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-7 bean-card">
+            <form id="bean-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div class="feature-card"><label>Diện tích (Area)</label><input class="input-field" name="Area" type="number" step="any" placeholder="0" value="53048.46" /><input type="range" class="slider w-full" data-feature="Area" min="20420" max="254616" step="100" value="53048" /></div>
+              <div class="feature-card"><label>Chu vi (Perimeter)</label><input class="input-field" name="Perimeter" type="number" step="any" placeholder="0" value="854.99" /><input type="range" class="slider w-full" data-feature="Perimeter" min="524.736" max="1985.37" step="1" value="855" /></div>
+              <div class="feature-card"><label>Trục chính (MajorAxis)</label><input class="input-field" name="MajorAxisLength" type="number" step="any" placeholder="0" value="319.90" /><input type="range" class="slider w-full" data-feature="MajorAxisLength" min="183.601" max="738.860" step="0.1" value="319.9" /></div>
+              <div class="feature-card"><label>Trục phụ (MinorAxis)</label><input class="input-field" name="MinorAxisLength" type="number" step="any" placeholder="0" value="202.37" /><input type="range" class="slider w-full" data-feature="MinorAxisLength" min="122.513" max="460.198" step="0.1" value="202.4" /></div>
+              <div class="feature-card"><label>Tỷ lệ Aspect (AspectRation)</label><input class="input-field" name="AspectRation" type="number" step="any" placeholder="1.0" value="1.5811" /><input type="range" class="slider w-full" data-feature="AspectRation" min="1.0249" max="2.4303" step="0.001" value="1.581" /></div>
+              <div class="feature-card"><label>Eccentricity</label><input class="input-field" name="Eccentricity" type="number" step="any" placeholder="0" value="0.7503" /><input type="range" class="slider w-full" data-feature="Eccentricity" min="0.2190" max="0.9114" step="0.001" value="0.750" /></div>
+              <div class="feature-card"><label>Bao lồi (ConvexArea)</label><input class="input-field" name="ConvexArea" type="number" step="any" placeholder="0" value="53767.99" /><input type="range" class="slider w-full" data-feature="ConvexArea" min="20684" max="263261" step="100" value="53768" /></div>
+              <div class="feature-card"><label>Đường kính (EquivDiameter)</label><input class="input-field" name="EquivDiameter" type="number" step="any" placeholder="0" value="253.03" /><input type="range" class="slider w-full" data-feature="EquivDiameter" min="161.244" max="569.374" step="0.1" value="253" /></div>
+              <div class="feature-card"><label>Extent</label><input class="input-field" name="Extent" type="number" step="any" placeholder="0" value="0.7498" /><input type="range" class="slider w-full" data-feature="Extent" min="0.5553" max="0.8662" step="0.001" value="0.750" /></div>
+              <div class="feature-card"><label>Solidity</label><input class="input-field" name="Solidity" type="number" step="any" placeholder="0" value="0.9872" /><input type="range" class="slider w-full" data-feature="Solidity" min="0.9192" max="0.9947" step="0.0001" value="0.9872" /></div>
+              <div class="feature-card"><label>Độ tròn (Roundness)</label><input class="input-field" name="roundness" type="number" step="any" placeholder="0" value="0.8737" /><input type="range" class="slider w-full" data-feature="roundness" min="0.4896" max="0.9907" step="0.001" value="0.874" /></div>
+              <div class="feature-card"><label>Compactness</label><input class="input-field" name="Compactness" type="number" step="any" placeholder="0" value="0.8004" /><input type="range" class="slider w-full" data-feature="Compactness" min="0.6406" max="0.9873" step="0.001" value="0.800" /></div>
+              <div class="feature-card"><label>ShapeFactor1 (SF1)</label><input class="input-field" name="ShapeFactor1" type="number" step="any" placeholder="0" value="0.006561" /><input type="range" class="slider w-full" data-feature="ShapeFactor1" min="0.002778" max="0.010451" step="0.000001" value="0.006561" /></div>
+              <div class="feature-card"><label>ShapeFactor2 (SF2)</label><input class="input-field" name="ShapeFactor2" type="number" step="any" placeholder="0" value="0.001719" /><input type="range" class="slider w-full" data-feature="ShapeFactor2" min="0.000564" max="0.003665" step="0.000001" value="0.001719" /></div>
+              <div class="feature-card"><label>ShapeFactor3 (SF3)</label><input class="input-field" name="ShapeFactor3" type="number" step="any" placeholder="0" value="0.6443" /><input type="range" class="slider w-full" data-feature="ShapeFactor3" min="0.4103" max="0.9748" step="0.001" value="0.644" /></div>
+              <div class="feature-card"><label>ShapeFactor4 (SF4)</label><input class="input-field" name="ShapeFactor4" type="number" step="any" placeholder="0" value="0.9951" /><input type="range" class="slider w-full" data-feature="ShapeFactor4" min="0.9477" max="0.9997" step="0.0001" value="0.9951" /></div>
+
+              <div class="col-span-1 sm:col-span-1 lg:col-span-2">
+                <label class="block text-xs font-bold text-slate-600 mb-1">Mô hình phân loại</label>
+                <select id="model-select" class="input-field">
+                  <option value="MLP">MLP (Multi-Layer Perceptron) — 92.32% (Khuyên dùng)</option>
+                  <option value="SVM">SVM (Support Vector Machine) — 92.08%</option>
+                  <option value="LogisticRegression">Logistic Regression — 91.73%</option>
+                  <option value="RandomForest">Random Forest — 91.63%</option>
+                </select>
+              </div>
+              <div class="col-span-1 sm:col-span-1 lg:col-span-2">
+                <label class="block text-xs font-bold text-slate-600 mb-1">Giống đậu thực tế (đối chiếu kết quả)</label>
+                <select id="actual-class" class="input-field">
+                  <option value="">— Chọn giống thực tế (không bắt buộc) —</option>
+                  <option value="BARBUNYA">BARBUNYA</option>
+                  <option value="BOMBAY">BOMBAY</option>
+                  <option value="CALI">CALI</option>
+                  <option value="DERMASON">DERMASON</option>
+                  <option value="HOROZ">HOROZ</option>
+                  <option value="SEKER">SEKER</option>
+                  <option value="SIRA">SIRA</option>
+                </select>
+              </div>
+              <div class="col-span-full flex flex-wrap items-center gap-3 pt-2">
+                <button type="submit" class="btn-predict inline-flex justify-center items-center gap-2">🌱 Dự đoán giống đậu</button>
+                <button type="button" id="btn-compare" class="btn-secondary inline-flex justify-center items-center gap-2">⚖️ So sánh tất cả model</button>
+                <span class="text-xs text-slate-400 font-medium">💡 Chuẩn hóa tự động. Kéo thanh trượt hoặc gõ số để nhập.</span>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- KẾT QUẢ DỰ ĐOÁN (Chỉ hiển thị sau khi người dùng bấm Dự đoán) -->
+        <div id="result" class="hidden mt-8">
+          <h2 class="section-title">🎯 Kết quả dự đoán</h2>
+          <div class="result-card p-6 sm:p-8">
+            <div class="result-header">
+              <div id="bean-icon" class="result-icon">🌱</div>
+              <div class="flex-1 min-w-0">
+                <h3 id="bean-name" class="result-name">SEKER</h3>
+                <p class="text-sm text-slate-500 font-medium mt-0.5">Giống đậu được dự đoán bởi <span id="model-used" class="result-model-badge">MLP</span></p>
+              </div>
+              <div class="text-right">
+                <div class="result-confidence"><span id="confidence-value">92.3%</span></div>
+                <div class="text-xs text-slate-400 font-semibold uppercase tracking-wider mt-0.5">Độ tin cậy</div>
+              </div>
+            </div>
+            <div id="compare-box" class="hidden my-5"></div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 my-6">
+              <div>
+                <p class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">Phân bố xác suất theo giống</p>
+                <div id="prob-list" class="space-y-2.5"></div>
+              </div>
+              <div>
+                <p class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">Thống kê mô hình</p>
+                <div class="bg-slate-50 rounded-2xl border border-slate-200/80 p-5">
+                  <div class="flex items-center justify-between mb-3">
+                    <span class="text-sm font-semibold text-slate-600">Độ tin cậy mô hình</span>
+                    <span class="text-base font-bold text-emerald-600 font-mono" id="confidence-value2">92.3%</span>
+                  </div>
+                  <div class="h-2.5 bg-slate-200/70 rounded-full overflow-hidden">
+                    <div class="h-full rounded-full bg-emerald-500 transition-all duration-500" id="confidence-bar" style="width:92.3%"></div>
+                  </div>
+                  <p class="text-xs text-slate-500 mt-3 font-medium">Mô hình đạt độ chính xác <strong class="text-emerald-600 font-bold">92.32%</strong> trên tập kiểm thử độc lập.</p>
+                </div>
+              </div>
+            </div>
+            <div>
+              <p class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">16 thông số hình thái đã nhập</p>
+              <div id="input-summary" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- BẢNG SO SÁNH 4 MÔ HÌNH TRÊN MẪU HIỆN TẠI -->
+        <div id="compare-section" class="hidden mt-8">
+          <h2 class="section-title">⚖️ So sánh kết quả các mô hình trên mẫu đã nhập</h2>
+          <p class="section-subtitle">Chạy tất cả 4 mô hình trên cùng 1 mẫu → hiển thị kết quả cạnh nhau</p>
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-7 overflow-hidden">
+            <div id="compare-table" class="overflow-x-auto"></div>
+          </div>
+        </div>
+
+        <div id="error" class="error-box hidden mt-6">
+          <div class="flex items-start gap-3"><span class="text-2xl">⚠️</span><div class="flex-1"><p class="font-bold text-red-700 mb-0.5">Đã xảy ra lỗi</p><p id="error-message" class="text-sm text-red-600 font-medium"></p></div></div>
+        </div>
+      </div>
+
+      <!-- ==================== VIEW 3: SO SÁNH MODEL ==================== -->
+      <div id="view-compare" class="page-view hidden">
+        <section class="mb-10">
+          <h2 class="section-title">⚖️ Bảng xếp hạng &amp; So sánh 4 mô hình</h2>
+          <p class="section-subtitle">Đánh giá hiệu năng chi tiết trên tập kiểm thử (Test Set) gồm 2.709 mẫu hạt đậu</p>
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-7 mb-6 overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="compare-table w-full">
+                <thead>
+                  <tr>
+                    <th>Hạng</th>
+                    <th>Mô hình</th>
+                    <th>Accuracy (Test)</th>
+                    <th>Precision</th>
+                    <th>Recall</th>
+                    <th>F1-Score</th>
+                    <th>Đánh giá</th>
+                  </tr>
+                </thead>
+                <tbody id="model-comparison-tbody">
+                  <!-- Được nạp tự động bằng JavaScript -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="flex justify-end">
+            <button type="button" id="btn-goto-predict" class="btn-predict inline-flex items-center gap-2">🔮 Thử nghiệm dự đoán ngay →</button>
+          </div>
+        </section>
+      </div>
+
+      <!-- ==================== VIEW 4: CÂN BẰNG DỮ LIỆU SMOTE-TOMEK ==================== -->
+      <div id="view-smote" class="page-view hidden">
+        <section class="mb-10">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+            <div>
+              <h2 class="section-title flex items-center gap-2">
+                <span>📈 Cân bằng dữ liệu với SMOTE-Tomek</span>
+                <span class="text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 px-3 py-1 rounded-full uppercase tracking-wider">Tệp: train_data_smotetomek.csv</span>
+              </h2>
+              <p class="section-subtitle mt-1">Kết hợp kỹ thuật Over-sampling (SMOTE) và Under-sampling (Tomek Links) để giải quyết triệt để vấn đề mất cân bằng lớp trên tập huấn luyện.</p>
+            </div>
+            <div class="flex items-center gap-2 flex-shrink-0">
+              <span class="text-xs bg-slate-100 text-slate-700 px-3 py-1.5 rounded-lg border border-slate-200 font-mono">16 đặc trưng hình học</span>
+            </div>
+          </div>
+
+          <!-- 4 KPI Stat Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            <div class="stat-card">
+              <p class="stat-label">Tổng mẫu sau cân bằng</p>
+              <p class="stat-value text-emerald-600">16.600</p>
+              <p class="stat-note">Tăng từ 9.480 (+7.120 mẫu ròng)</p>
+            </div>
+            <div class="stat-card">
+              <p class="stat-label">Mẫu sinh thêm (SMOTE)</p>
+              <p class="stat-value text-sky-600">+7.294</p>
+              <p class="stat-note">Nội suy láng giềng k-NN</p>
+            </div>
+            <div class="stat-card">
+              <p class="stat-label">Mẫu nhiễu đã lọc (Tomek)</p>
+              <p class="stat-value text-rose-500">-174</p>
+              <p class="stat-note">Làm sạch biên (DERMASON)</p>
+            </div>
+            <div class="stat-card">
+              <p class="stat-label">Tỷ lệ cân bằng lớp</p>
+              <p class="stat-value text-indigo-600">~14.3%</p>
+              <p class="stat-note">Đồng đều trên cả 7 giống</p>
+            </div>
+          </div>
+
+          <!-- Explanation Cards: SMOTE & Tomek Links -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm relative overflow-hidden">
+              <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-sky-500 to-emerald-400"></div>
+              <div class="flex items-center gap-3 mb-3">
+                <div class="w-10 h-10 rounded-xl bg-sky-50 border border-sky-100 flex items-center justify-center text-xl">🌱</div>
+                <div>
+                  <h4 class="font-bold text-slate-900 text-base">SMOTE (Over-sampling)</h4>
+                  <p class="text-[11px] text-slate-400 font-medium">Synthetic Minority Over-sampling Technique</p>
+                </div>
+              </div>
+              <p class="text-xs text-slate-600 leading-relaxed mb-3">
+                Thay vì chỉ nhân bản mẫu ngẫu nhiên (dễ gây overfitting), SMOTE tìm các điểm láng giềng gần nhất (k-NN) trong cùng lớp thiểu số và <strong>tạo ra các điểm dữ liệu mới nằm trên đoạn thẳng nối giữa các cặp mẫu này</strong>. 
+              </p>
+              <div class="bg-sky-50/60 rounded-xl p-3 border border-sky-100 text-xs text-sky-900">
+                <strong>Tác động nổi bật:</strong> Giống đậu <span class="font-bold">BOMBAY</span> được tăng từ <strong>366</strong> lên <strong>2.481</strong> mẫu (+577%), giúp mô hình không còn bị thiên kiến bỏ sót giống hạt hiếm này.
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm relative overflow-hidden">
+              <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-rose-500 to-amber-400"></div>
+              <div class="flex items-center gap-3 mb-3">
+                <div class="w-10 h-10 rounded-xl bg-rose-50 border border-rose-100 flex items-center justify-center text-xl">✂️</div>
+                <div>
+                  <h4 class="font-bold text-slate-900 text-base">Tomek Links (Under-sampling & Cleaning)</h4>
+                  <p class="text-[11px] text-slate-400 font-medium">Decision Boundary Cleaner</p>
+                </div>
+              </div>
+              <p class="text-xs text-slate-600 leading-relaxed mb-3">
+                Một cặp điểm (x, y) là <strong>Tomek Link</strong> nếu x và y khác lớp và là láng giềng gần nhất của nhau. Chúng đại diện cho vùng nhiễu mập mờ tại ranh giới quyết định. Tomek Links loại bỏ các điểm này để làm rõ đường biên.
+              </p>
+              <div class="bg-rose-50/60 rounded-xl p-3 border border-rose-100 text-xs text-rose-900">
+                <strong>Tác động nổi bật:</strong> Lớp đa số <span class="font-bold">DERMASON</span> bị lọc giảm <strong>174</strong> mẫu nhiễu (từ 2.482 xuống 2.308), giúp giảm tỷ lệ dự đoán nhầm giữa DERMASON và SIRA.
+              </div>
+            </div>
+          </div>
+
+          <!-- 2 Charts: Grouped Bar & Doughnut -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+            <div class="chart-box lg:col-span-2">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="text-base font-bold text-slate-900 m-0">📊 So sánh số lượng mẫu: Trước vs Sau SMOTE-Tomek</h3>
+                <div class="flex items-center gap-3 text-xs">
+                  <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-slate-300 inline-block"></span> Trước (9.480)</span>
+                  <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-emerald-500 inline-block"></span> Sau (16.600)</span>
+                </div>
+              </div>
+              <div class="relative" style="height:320px"><canvas id="smote-bar-chart"></canvas></div>
+            </div>
+            <div class="chart-box">
+              <h3 class="text-base font-bold text-slate-900 mb-4">🍩 Phân bổ tỷ lệ sau cân bằng</h3>
+              <div class="relative" style="height:260px"><canvas id="smote-pie-chart"></canvas></div>
+              <p class="text-center text-xs text-slate-500 mt-2 font-medium">Mỗi lớp đạt xấp xỉ ~13.7% – 15.0%</p>
+            </div>
+          </div>
+
+          <!-- Bảng so sánh chi tiết 7 giống -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm overflow-hidden mb-6">
+            <h4 class="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2">
+              <span>📋 Bảng số liệu đối chiếu 7 giống hạt đậu (train_data_smotetomek.csv)</span>
+            </h4>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs uppercase font-bold text-left">
+                    <th class="p-3">Giống đậu</th>
+                    <th class="p-3 text-right">Trước SMOTE-Tomek</th>
+                    <th class="p-3 text-right">Tỷ lệ trước</th>
+                    <th class="p-3 text-right">Sau SMOTE-Tomek</th>
+                    <th class="p-3 text-right">Tỷ lệ sau</th>
+                    <th class="p-3 text-right">Chênh lệch (+/-)</th>
+                    <th class="p-3 text-center">Phương pháp tác động</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  <tr class="hover:bg-slate-50">
+                    <td class="p-3 font-bold text-slate-900 flex items-center gap-2">
+                      <span class="w-3 h-3 rounded-full bg-[#059669]"></span> BOMBAY
+                    </td>
+                    <td class="p-3 text-right font-mono text-slate-600">366</td>
+                    <td class="p-3 text-right text-rose-500 font-semibold">3.86% (thiểu số)</td>
+                    <td class="p-3 text-right font-mono font-bold text-emerald-700">2.481</td>
+                    <td class="p-3 text-right text-emerald-600 font-semibold">14.95%</td>
+                    <td class="p-3 text-right text-emerald-600 font-mono font-bold">+2.115 (+577%)</td>
+                    <td class="p-3 text-center"><span class="text-[11px] bg-emerald-50 text-emerald-700 font-bold px-2 py-0.5 rounded-full border border-emerald-200">SMOTE Over-sampling</span></td>
+                  </tr>
+                  <tr class="hover:bg-slate-50">
+                    <td class="p-3 font-bold text-slate-900 flex items-center gap-2">
+                      <span class="w-3 h-3 rounded-full bg-[#f97316]"></span> BARBUNYA
+                    </td>
+                    <td class="p-3 text-right font-mono text-slate-600">925</td>
+                    <td class="p-3 text-right text-slate-500">9.76%</td>
+                    <td class="p-3 text-right font-mono font-bold text-emerald-700">2.356</td>
+                    <td class="p-3 text-right text-emerald-600 font-semibold">14.19%</td>
+                    <td class="p-3 text-right text-emerald-600 font-mono font-bold">+1.431 (+154%)</td>
+                    <td class="p-3 text-center"><span class="text-[11px] bg-emerald-50 text-emerald-700 font-bold px-2 py-0.5 rounded-full border border-emerald-200">SMOTE Over-sampling</span></td>
+                  </tr>
+                  <tr class="hover:bg-slate-50">
+                    <td class="p-3 font-bold text-slate-900 flex items-center gap-2">
+                      <span class="w-3 h-3 rounded-full bg-[#0ea5e9]"></span> CALI
+                    </td>
+                    <td class="p-3 text-right font-mono text-slate-600">1.141</td>
+                    <td class="p-3 text-right text-slate-500">12.04%</td>
+                    <td class="p-3 text-right font-mono font-bold text-emerald-700">2.368</td>
+                    <td class="p-3 text-right text-emerald-600 font-semibold">14.27%</td>
+                    <td class="p-3 text-right text-emerald-600 font-mono font-bold">+1.227 (+107%)</td>
+                    <td class="p-3 text-center"><span class="text-[11px] bg-emerald-50 text-emerald-700 font-bold px-2 py-0.5 rounded-full border border-emerald-200">SMOTE Over-sampling</span></td>
+                  </tr>
+                  <tr class="hover:bg-slate-50">
+                    <td class="p-3 font-bold text-slate-900 flex items-center gap-2">
+                      <span class="w-3 h-3 rounded-full bg-[#22c55e]"></span> HOROZ
+                    </td>
+                    <td class="p-3 text-right font-mono text-slate-600">1.302</td>
+                    <td class="p-3 text-right text-slate-500">13.73%</td>
+                    <td class="p-3 text-right font-mono font-bold text-emerald-700">2.398</td>
+                    <td class="p-3 text-right text-emerald-600 font-semibold">14.45%</td>
+                    <td class="p-3 text-right text-emerald-600 font-mono font-bold">+1.096 (+84%)</td>
+                    <td class="p-3 text-center"><span class="text-[11px] bg-emerald-50 text-emerald-700 font-bold px-2 py-0.5 rounded-full border border-emerald-200">SMOTE Over-sampling</span></td>
+                  </tr>
+                  <tr class="hover:bg-slate-50">
+                    <td class="p-3 font-bold text-slate-900 flex items-center gap-2">
+                      <span class="w-3 h-3 rounded-full bg-[#f59e0b]"></span> SEKER
+                    </td>
+                    <td class="p-3 text-right font-mono text-slate-600">1.419</td>
+                    <td class="p-3 text-right text-slate-500">14.97%</td>
+                    <td class="p-3 text-right font-mono font-bold text-emerald-700">2.409</td>
+                    <td class="p-3 text-right text-emerald-600 font-semibold">14.51%</td>
+                    <td class="p-3 text-right text-emerald-600 font-mono font-bold">+990 (+69%)</td>
+                    <td class="p-3 text-center"><span class="text-[11px] bg-emerald-50 text-emerald-700 font-bold px-2 py-0.5 rounded-full border border-emerald-200">SMOTE Over-sampling</span></td>
+                  </tr>
+                  <tr class="hover:bg-slate-50">
+                    <td class="p-3 font-bold text-slate-900 flex items-center gap-2">
+                      <span class="w-3 h-3 rounded-full bg-[#d97706]"></span> SIRA
+                    </td>
+                    <td class="p-3 text-right font-mono text-slate-600">1.845</td>
+                    <td class="p-3 text-right text-slate-500">19.46%</td>
+                    <td class="p-3 text-right font-mono font-bold text-emerald-700">2.280</td>
+                    <td class="p-3 text-right text-emerald-600 font-semibold">13.73%</td>
+                    <td class="p-3 text-right text-emerald-600 font-mono font-bold">+435 (+23%)</td>
+                    <td class="p-3 text-center"><span class="text-[11px] bg-emerald-50 text-emerald-700 font-bold px-2 py-0.5 rounded-full border border-emerald-200">SMOTE Over-sampling</span></td>
+                  </tr>
+                  <tr class="hover:bg-slate-50">
+                    <td class="p-3 font-bold text-slate-900 flex items-center gap-2">
+                      <span class="w-3 h-3 rounded-full bg-[#8b5cf6]"></span> DERMASON
+                    </td>
+                    <td class="p-3 text-right font-mono text-slate-600">2.482</td>
+                    <td class="p-3 text-right text-blue-600 font-semibold">26.18% (đa số)</td>
+                    <td class="p-3 text-right font-mono font-bold text-emerald-700">2.308</td>
+                    <td class="p-3 text-right text-emerald-600 font-semibold">13.90%</td>
+                    <td class="p-3 text-right text-rose-500 font-mono font-bold">-174 (-7%)</td>
+                    <td class="p-3 text-center"><span class="text-[11px] bg-rose-50 text-rose-700 font-bold px-2 py-0.5 rounded-full border border-rose-200">Tomek Links Cleaning</span></td>
+                  </tr>
+                </tbody>
+                <tfoot>
+                  <tr class="bg-slate-100/80 font-bold text-slate-900">
+                    <td class="p-3">TỔNG CỘNG</td>
+                    <td class="p-3 text-right font-mono">9.480</td>
+                    <td class="p-3 text-right">100.0%</td>
+                    <td class="p-3 text-right font-mono text-emerald-700">16.600</td>
+                    <td class="p-3 text-right text-emerald-700">100.0%</td>
+                    <td class="p-3 text-right text-emerald-700 font-mono">+7.120 (+75.1%)</td>
+                    <td class="p-3 text-center text-xs text-slate-600">SMOTE-Tomek kết hợp</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>
+
+          <div class="flex justify-end">
+            <button type="button" onclick="window.location.hash='predict'; switchTab('predict');" class="btn-predict inline-flex items-center gap-2">🔮 Thử nghiệm dự đoán ngay →</button>
+          </div>
+        </section>
+      </div>
+
+      <div class="mt-8 text-center text-xs text-gray-400">📊 Dữ liệu: Dry Bean Dataset (KOKLU &amp; Ozkan, 2020) | 13.543 hạt | 7 giống | 4 mô hình ML</div>
+    </main>
+  </div>
+
+  <script>
+    const form = document.getElementById('bean-form');
+    const result = document.getElementById('result');
+    const errorBox = document.getElementById('error');
+    const errorMessage = document.getElementById('error-message');
+    const probList = document.getElementById('prob-list');
+    const toast = document.getElementById('toast');
+    const compareSection = document.getElementById('compare-section');
+    const compareTable = document.getElementById('compare-table');
+    const sidebarToggle = document.getElementById('sidebar-toggle');
+    const sidebarEl = document.getElementById('sidebar');
+    let lastInput = {};
+    const beanOrder = ['SEKER','SIRA','CALI','HOROZ','DERMASON','BARBUNYA','BOMBAY'];
+    const beanColors = {
+      SEKER: { bg:'#fef3c7', fg:'#92400e', bar:'#f59e0b', name:'Seker' },
+      SIRA: { bg:'#fef3c7', fg:'#92400e', bar:'#d97706', name:'Sıra' },
+      CALI: { bg:'#e0f2fe', fg:'#0369a1', bar:'#0ea5e9', name:'Cali' },
+      HOROZ: { bg:'#f0fdf4', fg:'#14532d', bar:'#22c55e', name:'Horoz' },
+      DERMASON: { bg:'#ede9fe', fg:'#5b21b6', bar:'#8b5cf6', name:'Dermason' },
+      BARBUNYA: { bg:'#fdf2f8', fg:'#9a3412', bar:'#f97316', name:'Barbunya' },
+      BOMBAY: { bg:'#ecfdf5', fg:'#14432d', bar:'#059669', name:'Bombay' }
+    };
+    const featureLabels = { Area:'Diện tích', Perimeter:'Chu vi', MajorAxisLength:'Trục chính', MinorAxisLength:'Trục phụ', AspectRation:'Aspect', Eccentricity:'Eccentricity', ConvexArea:'ConvexArea', EquivDiameter:'EquivDiameter', Extent:'Extent', Solidity:'Solidity', roundness:'Roundness', Compactness:'Compactness', ShapeFactor1:'SF1', ShapeFactor2:'SF2', ShapeFactor3:'SF3', ShapeFactor4:'SF4' };
+
+    if (sidebarToggle && sidebarEl) {
+      sidebarToggle.addEventListener('click', (e) => {
+        e.stopPropagation();
+        sidebarEl.classList.toggle('open');
+      });
+      document.addEventListener('click', (e) => {
+        if (window.innerWidth <= 768 && sidebarEl.classList.contains('open')) {
+          if (!sidebarEl.contains(e.target) && e.target !== sidebarToggle) {
+            sidebarEl.classList.remove('open');
+          }
+        }
+      });
+    }
+
+    function showToast(msg, isError = false) { toast.textContent = msg; toast.className = 'toast' + (isError ? ' error' : ''); toast.style.display = 'block'; setTimeout(() => { toast.style.display = 'none'; }, 4000); }
+
+    document.querySelectorAll('.slider').forEach(slider => {
+      const feat = slider.dataset.feature;
+      const input = form.querySelector('input[name="' + feat + '"]');
+      if (!input) return;
+      slider.addEventListener('input', () => { input.value = slider.value; input.classList.remove('error'); });
+      input.addEventListener('input', () => { if (slider.min <= input.value && input.value <= slider.max) slider.value = input.value; });
+    });
+
+    let smoteChartsInitialized = false;
+    function initSmoteCharts() {
+      if (smoteChartsInitialized) {
+        if (window.smoteBarChart) window.smoteBarChart.resize();
+        if (window.smotePieChart) window.smotePieChart.resize();
+        return;
+      }
+      const classes = ['BOMBAY', 'BARBUNYA', 'CALI', 'HOROZ', 'SEKER', 'SIRA', 'DERMASON'];
+      const beforeData = [366, 925, 1141, 1302, 1419, 1845, 2482];
+      const afterData = [2481, 2356, 2368, 2398, 2409, 2280, 2308];
+      const colors = ['#059669', '#f97316', '#0ea5e9', '#22c55e', '#f59e0b', '#d97706', '#8b5cf6'];
+
+      const ctxBar = document.getElementById('smote-bar-chart');
+      if (ctxBar) {
+        window.smoteBarChart = new Chart(ctxBar, {
+          type: 'bar',
+          data: {
+            labels: classes,
+            datasets: [
+              {
+                label: 'Trước (9.480)',
+                data: beforeData,
+                backgroundColor: '#cbd5e1',
+                borderRadius: 6
+              },
+              {
+                label: 'Sau SMOTE-Tomek (16.600)',
+                data: afterData,
+                backgroundColor: '#10b981',
+                borderRadius: 6
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { position: 'top', labels: { font: { family: "'Plus Jakarta Sans', sans-serif", weight: '600' } } },
+              tooltip: {
+                callbacks: {
+                  label: ctx => ctx.dataset.label + ': ' + ctx.parsed.y.toLocaleString('vi-VN') + ' mẫu'
+                }
+              }
+            },
+            scales: {
+              y: {
+                beginAtZero: true,
+                ticks: {
+                  callback: val => val.toLocaleString('vi-VN')
+                },
+                grid: { color: '#f1f5f9' }
+              },
+              x: {
+                grid: { display: false }
+              }
+            }
+          }
+        });
+      }
+
+      const ctxPie = document.getElementById('smote-pie-chart');
+      if (ctxPie) {
+        window.smotePieChart = new Chart(ctxPie, {
+          type: 'doughnut',
+          data: {
+            labels: classes,
+            datasets: [{
+              data: afterData,
+              backgroundColor: colors,
+              borderWidth: 2,
+              borderColor: '#ffffff'
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                position: 'bottom',
+                labels: { boxWidth: 12, font: { size: 10.5, family: "'Plus Jakarta Sans', sans-serif" } }
+              },
+              tooltip: {
+                callbacks: {
+                  label: ctx => {
+                    const total = afterData.reduce((a, b) => a + b, 0);
+                    const pct = ((ctx.parsed / total) * 100).toFixed(2);
+                    return ctx.label + ': ' + ctx.parsed.toLocaleString('vi-VN') + ' mẫu (' + pct + '%)';
+                  }
+                }
+              }
+            },
+            cutout: '58%'
+          }
+        });
+      }
+      smoteChartsInitialized = true;
+    }
+
+    function switchTab(tab) {
+      const tabs = ['dashboard', 'predict', 'models', 'compare', 'smote'];
+      if (!tabs.includes(tab)) tab = 'dashboard';
+
+      tabs.forEach(t => {
+        const el = document.getElementById('view-' + t);
+        if (el) el.classList.toggle('hidden', t !== tab);
+      });
+
+      document.querySelectorAll('.menu-link').forEach(link => {
+        link.classList.toggle('active', link.dataset.tab === tab);
+      });
+
+      if (tab === 'dashboard') {
+        if (window.classChart) window.classChart.resize();
+        if (window.modelChart) window.modelChart.resize();
+      } else if (tab === 'smote') {
+        initSmoteCharts();
+      }
+
+      if (window.innerWidth <= 768 && sidebarEl) {
+        sidebarEl.classList.remove('open');
+      }
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    document.querySelectorAll('.menu-link').forEach(link => {
+      link.addEventListener('click', (e) => {
+        e.preventDefault();
+        const tab = link.dataset.tab;
+        window.location.hash = tab;
+        switchTab(tab);
+      });
+    });
+
+    window.addEventListener('hashchange', () => {
+      const hash = window.location.hash.replace('#', '') || 'dashboard';
+      switchTab(hash);
+    });
+
+    const btnGotoPredict = document.getElementById('btn-goto-predict');
+    if (btnGotoPredict) {
+      btnGotoPredict.addEventListener('click', () => {
+        window.location.hash = 'predict';
+        switchTab('predict');
+      });
+    }
+
+    async function loadDashboard() {
+      try {
+        const stats = await (await fetch('/api/stats')).json();
+        if (stats.error) return;
+        document.getElementById('stat-samples').textContent = (9480).toLocaleString('vi-VN');
+        document.getElementById('stat-features').textContent = stats.num_features;
+        document.getElementById('stat-classes').textContent = stats.num_classes;
+
+        const dist = stats.class_distribution;
+        const labels = Object.keys(dist);
+        const values = Object.values(dist);
+        window.classChart = new Chart(document.getElementById('class-chart'), {
+          type: 'bar',
+          data: { labels, datasets: [{ data: values, backgroundColor: labels.map(b => (beanColors[b] || {}).bar || '#10b981'), borderRadius: 8, borderSkipped: false }] },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: ctx => ctx.parsed.y + ' mẫu'
+                }
+              }
+            },
+            scales: {
+              y: {
+                beginAtZero: true,
+                grid: { color: '#f1f5f9' },
+                ticks: {
+                  color: '#64748b',
+                  font: { size: 11, family: "'Plus Jakarta Sans', sans-serif" },
+                  callback: function(value) {
+                    return Math.round(value).toLocaleString('vi-VN');
+                  }
+                }
+              },
+              x: {
+                grid: { display: false },
+                ticks: {
+                  color: '#475569',
+                  font: { size: 10.5, weight: '600', family: "'Plus Jakarta Sans', sans-serif" },
+                  callback: function(value) {
+                    return (beanColors[value] || {}).name || value;
+                  }
+                }
+              }
+            }
+          }
+        });
+      } catch (e) { console.warn('stats', e); }
+
+      try {
+        const cmp = await (await fetch('/api/models')).json();
+        if (cmp.error) return;
+        const test = cmp.test || [];
+        const best = test.length ? Math.max(...test.map(r => r.test_acc)) : 0;
+        document.getElementById('stat-accuracy').textContent = (best * 100).toFixed(2) + '%';
+        const modelColorMap = {
+          'MLP': '#059669',
+          'SVM': '#2563eb',
+          'LogisticRegression': '#7c3aed',
+          'RandomForest': '#ea580c'
+        };
+
+        const barLabelsPlugin = {
+          id: 'barLabels',
+          afterDatasetsDraw(chart) {
+            const { ctx } = chart;
+            chart.data.datasets.forEach((dataset, i) => {
+              const meta = chart.getDatasetMeta(i);
+              meta.data.forEach((bar, index) => {
+                const val = Number(dataset.data[index]).toFixed(2) + '%';
+                ctx.save();
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 11.5px "JetBrains Mono", monospace';
+                ctx.textAlign = 'right';
+                ctx.textBaseline = 'middle';
+                ctx.shadowColor = 'rgba(0, 0, 0, 0.25)';
+                ctx.shadowBlur = 4;
+                ctx.fillText(val, bar.x - 12, bar.y);
+                ctx.restore();
+              });
+            });
+          }
+        };
+
+        window.modelChart = new Chart(document.getElementById('model-chart'), {
+          type: 'bar',
+          data: {
+            labels: test.map(r => r.model),
+            datasets: [{
+              data: test.map(r => +(r.test_acc * 100).toFixed(2)),
+              backgroundColor: test.map(r => modelColorMap[r.model] || '#059669'),
+              borderRadius: 8,
+              borderSkipped: false
+            }]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: { callbacks: { label: ctx => ctx.parsed.x + '%' } }
+            },
+            scales: {
+              x: {
+                beginAtZero: true,
+                max: 100,
+                grid: { color: '#f1f5f9' },
+                ticks: { color: '#64748b', font: { size: 11, family: "'Plus Jakarta Sans', sans-serif" } }
+              },
+              y: {
+                grid: { display: false },
+                ticks: { color: '#334155', font: { size: 12, weight: '600', family: "'Plus Jakarta Sans', sans-serif" } }
+              }
+            }
+          },
+          plugins: [barLabelsPlugin]
+        });
+
+        // Nạp bảng so sánh vào view-compare
+        const tbody = document.getElementById('model-comparison-tbody');
+        if (tbody && test.length) {
+          tbody.innerHTML = '';
+          test.forEach((m, idx) => {
+            const isBest = m.test_acc === best;
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+              <td><span class="inline-flex items-center justify-center w-6 h-6 rounded-full font-bold text-xs ${idx === 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}">${idx + 1}</span></td>
+              <td class="model-cell">${m.model}</td>
+              <td class="font-bold font-mono ${isBest ? 'text-emerald-600' : 'text-slate-800'}">${(m.test_acc * 100).toFixed(2)}%</td>
+              <td class="font-mono text-slate-600">${(m.test_prec * 100).toFixed(2)}%</td>
+              <td class="font-mono text-slate-600">${(m.test_rec * 100).toFixed(2)}%</td>
+              <td class="font-mono text-slate-600">${(m.test_f1 * 100).toFixed(2)}%</td>
+              <td>${isBest ? '<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">🏆 Tốt nhất (Khuyên dùng)</span>' : '<span class="text-xs text-slate-500 font-medium">Chuẩn</span>'}</td>
+            `;
+            tbody.appendChild(tr);
+          });
+        }
+      } catch (e) { console.warn('models', e); }
+    }
+    loadDashboard();
+
+    // Khởi tạo tab từ URL hash nếu có
+    const initialHash = window.location.hash.replace('#', '');
+    if (initialHash && ['dashboard', 'predict', 'models', 'compare', 'smote'].includes(initialHash)) {
+      switchTab(initialHash);
+    }
+
+    function collectData() {
+      const data = {}; const inputs = form.querySelectorAll('input[name]'); const missing = [];
+      inputs.forEach(inp => { const val = inp.value.trim(); data[inp.name] = val; if (val === '') missing.push(inp.name); });
+      inputs.forEach(inp => { if (inp.value === '') inp.classList.add('error'); else inp.classList.remove('error'); });
+      return { data, missing };
+    }
+    function setLoading(btn, loading, text) {
+      btn.disabled = loading;
+      btn.innerHTML = loading ? '<span class="loader"></span> Đang xử lý...' : text;
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      result.classList.add('hidden'); errorBox.classList.add('hidden'); probList.innerHTML = ''; compareSection.classList.add('hidden'); document.getElementById('compare-box').classList.add('hidden');
+      const { data, missing } = collectData();
+      if (missing.length) { const msg = 'Vui lòng điền đầy đủ ' + missing.length + ' trường: ' + missing.join(', '); showToast(msg, true); errorMessage.textContent = msg; errorBox.classList.remove('hidden'); return; }
+      lastInput = data;
+      const btn = form.querySelector('button[type="submit"]');
+      setLoading(btn, true, '');
+      try {
+        const payload = Object.assign({}, data, { model: document.getElementById('model-select').value });
+        const [resPredict, resCompare] = await Promise.all([
+          fetch('/api/predict', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }),
+          fetch('/api/compare', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
+        ]);
+        const jsonPredict = await resPredict.json();
+        const jsonCompare = await resCompare.json();
+
+        if (!jsonPredict.success) {
+          showToast(jsonPredict.error || 'Dự đoán thất bại, vui lòng thử lại.', true);
+          errorMessage.textContent = jsonPredict.error || 'Dự đoán thất bại.';
+          errorBox.classList.remove('hidden');
+          setLoading(btn, false, '🌱 Dự đoán giống đậu');
+          return;
+        }
+
+        renderResult(jsonPredict);
+        if (jsonCompare.success) {
+          renderCompare(jsonCompare.results, false);
+        }
+        setLoading(btn, false, '🌱 Dự đoán giống đậu');
+      } catch (err) {
+        showToast('Không kết nối được máy chủ. Đảm bảo server đang chạy (uvicorn).', true);
+        errorMessage.textContent = 'Không kết nối được máy chủ.';
+        errorBox.classList.remove('hidden');
+        setLoading(btn, false, '🌱 Dự đoán giống đậu');
+      }
+    });
+
+    document.getElementById('btn-compare').addEventListener('click', async () => {
+      errorBox.classList.add('hidden');
+      const { data, missing } = collectData();
+      if (missing.length) { const msg = 'Vui lòng điền đầy đủ ' + missing.length + ' trường: ' + missing.join(', '); showToast(msg, true); errorMessage.textContent = msg; errorBox.classList.remove('hidden'); return; }
+      const btn = document.getElementById('btn-compare');
+      setLoading(btn, true, '');
+      try {
+        const res = await fetch('/api/compare', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+        const json = await res.json();
+        if (!json.success) { showToast(json.error || 'So sánh thất bại.', true); errorMessage.textContent = json.error; errorBox.classList.remove('hidden'); setLoading(btn, false, '⚖️ So sánh tất cả model'); return; }
+        renderCompare(json.results, true); setLoading(btn, false, '⚖️ So sánh tất cả model');
+      } catch (err) { showToast('Không kết nối được máy chủ.', true); errorMessage.textContent = 'Không kết nối được máy chủ.'; errorBox.classList.remove('hidden'); setLoading(btn, false, '⚖️ So sánh tất cả model'); }
+    });
+
+    function renderCompare(results, shouldScroll = true) {
+      const names = Object.keys(results);
+      const actual = document.getElementById('actual-class').value;
+      const rows = names.map(n => {
+        const r = results[n];
+        const c = beanColors[r.predicted_class] || beanColors.SEKER;
+        const top3 = Object.entries(r.probabilities).sort((a, b) => b[1] - a[1]).slice(0, 3)
+          .map(([b, p]) => '<span class="inline-block bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md font-mono text-xs mr-1">' + b + ' ' + p.toFixed(1) + '%</span>').join('');
+        let matchCol = '';
+        if (actual) {
+          const isMatch = actual === r.predicted_class;
+          matchCol = '<td class="px-4 py-3 whitespace-nowrap text-xs font-bold">' +
+            (isMatch ? '<span class="text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2.5 py-1 rounded-full">✅ Đúng</span>' : '<span class="text-rose-700 bg-rose-50 border border-rose-200/80 px-2.5 py-1 rounded-full">❌ Sai</span>') +
+            '</td>';
+        }
+        return '<tr class="border-b border-slate-100 hover:bg-slate-50/80 transition-colors">' +
+          '<td class="px-4 py-3 font-bold text-slate-900 whitespace-nowrap">' + n + '</td>' +
+          '<td class="px-4 py-3 whitespace-nowrap"><span class="inline-block w-3 h-3 rounded-full mr-2.5 align-middle shadow-sm" style="background:' + c.bar + '"></span><strong style="color:' + c.fg + '" class="font-bold">' + r.predicted_class + ' (' + c.name + ')</strong></td>' +
+          '<td class="px-4 py-3 font-bold text-emerald-600 font-mono">' + r.confidence_percent.toFixed(2) + '%</td>' +
+          '<td class="px-4 py-3 text-xs text-slate-500">' + top3 + '</td>' +
+          (actual ? matchCol : '') +
+          '</tr>';
+      }).join('');
+      compareTable.innerHTML =
+        '<table class="w-full text-sm border-collapse">' +
+          '<thead><tr class="bg-slate-50 border-b border-slate-200 text-left text-xs uppercase tracking-wider text-slate-500 font-bold">' +
+            '<th class="px-4 py-3">Mô hình</th><th class="px-4 py-3">Giống đậu dự đoán</th><th class="px-4 py-3">Độ tin cậy</th><th class="px-4 py-3">Top 3 xác suất</th>' +
+            (actual ? '<th class="px-4 py-3">Đối chiếu</th>' : '') +
+          '</tr></thead>' +
+          '<tbody>' + rows + '</tbody>' +
+        '</table>';
+      compareSection.classList.remove('hidden');
+      if (shouldScroll) {
+        compareSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        showToast('Đã so sánh ' + names.length + ' mô hình');
+      }
+    }
+
+    function renderResult(json) {
+      const name = json.predicted_class; const conf = json.confidence_percent; const probs = json.probabilities;
+      const c = beanColors[name] || beanColors.SEKER;
+      const icon = document.getElementById('bean-icon'); icon.className = 'text-5xl'; icon.textContent = '🌱';
+      document.getElementById('bean-name').textContent = name + ' (' + c.name + ')';
+      document.getElementById('bean-name').style.color = c.fg; document.getElementById('bean-name').style.fontWeight = '800';
+      document.getElementById('model-used').textContent = json.model_used || 'MLP';
+      document.getElementById('confidence-value').textContent = conf.toFixed(2) + '%';
+      document.getElementById('confidence-value2').textContent = conf.toFixed(2) + '%';
+      const bar = document.getElementById('confidence-bar'); bar.style.width = conf.toFixed(2) + '%'; bar.style.background = c.bar;
+      probList.innerHTML = '';
+      const sorted = beanOrder.filter(b => probs[b] > 0.5 || b === name).sort((a, b) => probs[b] - probs[a]);
+      sorted.forEach(b => {
+        const p = probs[b]; const row = document.createElement('div'); row.className = 'bean-row';
+        const c2 = beanColors[b] || beanColors.SEKER;
+        row.innerHTML = `<div class="w-3 h-3 rounded-full flex-shrink-0 shadow-sm" style="background:${c2.bg}"></div><div class="flex-1 min-w-0"><div class="flex justify-between text-xs font-semibold mb-1"><span class="text-slate-700 truncate">${b} (${c2.name})</span><span class="font-mono text-slate-900 font-bold">${p.toFixed(2)}%</span></div><div class="h-2 bg-slate-100 rounded-full overflow-hidden"><div class="h-full rounded-full transition-all duration-300" style="width:${p}%;background:${c2.bar}"></div></div></div>`;
+        probList.appendChild(row);
+      });
+      const summaryEl = document.getElementById('input-summary');
+      summaryEl.innerHTML = '';
+      Object.keys(featureLabels).forEach(k => {
+        const div = document.createElement('div');
+        div.className = 'bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2 text-center transition-all hover:bg-white hover:border-slate-300';
+        div.innerHTML = `<p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-0.5 truncate">${featureLabels[k]}</p><p class="text-xs font-bold text-slate-800 font-mono truncate">${lastInput[k]}</p>`;
+        summaryEl.appendChild(div);
+      });
+      const actual = document.getElementById('actual-class').value;
+      const compareBox = document.getElementById('compare-box');
+      if (actual) {
+        const ok = actual === name;
+        compareBox.className = 'mb-6 rounded-2xl border p-4 ' + (ok ? 'bg-emerald-50/80 border-emerald-200 text-emerald-900' : 'bg-rose-50/80 border-rose-200 text-rose-900');
+        compareBox.innerHTML = '<div class="flex items-center gap-3.5"><span class="text-2xl">' + (ok ? '✅' : '❌') + '</span><div><p class="font-bold text-sm ' + (ok ? 'text-emerald-800' : 'text-rose-800') + '">' + (ok ? 'Đúng giống thực tế!' : 'Không đúng giống thực tế') + '</p><p class="text-xs text-slate-600 mt-0.5">Bạn chọn: <strong class="text-slate-800">' + actual + '</strong> &nbsp;|&nbsp; Mô hình dự đoán: <strong class="text-slate-800">' + name + '</strong></p></div></div>';
+        compareBox.classList.remove('hidden');
+      } else {
+        compareBox.classList.add('hidden'); compareBox.innerHTML = '';
+      }
+      result.classList.remove('hidden'); errorBox.classList.add('hidden'); showToast('Dự đoán thành công: ' + name + ' (' + conf.toFixed(2) + '%)');
+      result.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    document.addEventListener('click', (e) => { if (e.target === toast) toast.style.display = 'none'; });
+  </script>
+</body>
+</html>

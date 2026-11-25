@@ -1,0 +1,18 @@
+# Python virtual environment
+.venv/
+venv/
+ENV/
+env/
+
+# Visual Studio cache
+.vs/
+.vscode/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.pytest_cache/
+
+# Large ZIP archives (already processed)
+# TraningDatasetHocMay-main.zip

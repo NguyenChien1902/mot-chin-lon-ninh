@@ -1,0 +1,144 @@
+============================================================
+          DRY BEAN CLASSIFICATION - GIAI ĐOẠN 1
+  Tiền xử lý + Huấn luyện & Tối ưu mô hình (Accuracy > 90%)
+============================================================
+[INFO] Xử lý từ E:/Hermes/attachments/Dry_Bean_Dataset.arff
+
+============================================================
+[1] KHÁM PHÁ DỮ LIỆU
+============================================================
+Kích thước: (13611, 17)
+
+[Tên cột] (17 cột):
+   - Area
+   - Perimeter
+   - MajorAxisLength
+   - MinorAxisLength
+   - AspectRation
+   - Eccentricity
+   - ConvexArea
+   - EquivDiameter
+   - Extent
+   - Solidity
+   - roundness
+   - Compactness
+   - ShapeFactor1
+   - ShapeFactor2
+   - ShapeFactor3
+   - ShapeFactor4
+   - Class
+
+[Số mẫu mỗi lớp (imbalance):]
+   DERMASON    3546  (26.05%)
+   SIRA        2636  (19.37%)
+   SEKER       2027  (14.89%)
+   HOROZ       1928  (14.17%)
+   CALI        1630  (11.98%)
+   BARBUNYA    1322  (9.71%)
+   BOMBAY       522  (3.84%)
+
+Số bản ghi trùng lặp (full): 68
+Số giá trị thiếu: 0
+
+[Thống kê min/max cột số]:
+   min: {'Area': 20420.0, 'Perimeter': 524.736, 'MajorAxisLength': 183.6011650038393, 'MinorAxisLength': 122.51265345074418, 'AspectRation': 1.024867596066768, 'Eccentricity': 0.218951263353565, 'ConvexArea': 20684.0, 'EquivDiameter': 161.24376423134018, 'Extent': 0.55531471681117, 'Solidity': 0.9192461570857022, 'roundness': 0.4896182562412148, 'Compactness': 0.6405767589768725, 'ShapeFactor1': 0.0027780126683855, 'ShapeFactor2': 0.0005641690180332927, 'ShapeFactor3': 0.4103385841413142, 'ShapeFactor4': 0.9476874027098624}
+   max: {'Area': 254616.0, 'Perimeter': 1985.37, 'MajorAxisLength': 738.8601534818813, 'MinorAxisLength': 460.1984968278401, 'AspectRation': 2.430306446836626, 'Eccentricity': 0.9114229684680052, 'ConvexArea': 263261.0, 'EquivDiameter': 569.3743583287609, 'Extent': 0.8661946405648266, 'Solidity': 0.9946774999456888, 'roundness': 0.9906853996160324, 'Compactness': 0.9873029693778108, 'ShapeFactor1': 0.0104511693243786, 'ShapeFactor2': 0.0036649719644516, 'ShapeFactor3': 0.9747671533422432, 'ShapeFactor4': 0.9997325300471388}
+
+[Xóa duplicate] 13611 -> 13543 mẫu (còn lại 68 dòng trùng)
+[STATS] Đã lưu thống kê dataset -> E:/học Máy/dry_bean_classifier/models/dataset_stats.json
+
+============================================================
+[2] CHIA TẬP TRAIN / VALIDATION / TEST
+============================================================
+   Train    : (9480, 16)  (70.0%)
+   Validation: (2031, 16)  (15.0%)
+   Test     : (2032, 16)  (15.0%)
+
+[Phân bố lớp từng tập]
+   Train      {'DERMASON': 2482, 'SIRA': 1845, 'SEKER': 1419, 'HOROZ': 1302, 'CALI': 1141, 'BARBUNYA': 925, 'BOMBAY': 366}
+   Val        {'DERMASON': 532, 'SIRA': 395, 'SEKER': 304, 'HOROZ': 279, 'CALI': 244, 'BARBUNYA': 199, 'BOMBAY': 78}
+   Test       {'DERMASON': 532, 'SIRA': 396, 'SEKER': 304, 'HOROZ': 279, 'CALI': 245, 'BARBUNYA': 198, 'BOMBAY': 78}
+[LABEL ENCODER] ['BARBUNYA', 'BOMBAY', 'CALI', 'DERMASON', 'HOROZ', 'SEKER', 'SIRA']
+
+[NOTE] Sử dụng class_weight='balanced' cho RandomForest (tốt với imbalance lớn).
+
+============================================================
+[3] HUẤN LUYỆN & ĐÁNH GIÁ
+============================================================
+
+>>> Huấn luyện: RandomForest ...
+   Val Acc=0.9188 | Weighted P=0.9192 R=0.9188 F1=0.9188
+   Test Acc=0.9163 | Weighted P=0.9165 R=0.9163 F1=0.9163
+
+>>> Huấn luyện: LogisticRegression ...
+   Val Acc=0.9158 | Weighted P=0.9171 R=0.9158 F1=0.9160
+   Test Acc=0.9173 | Weighted P=0.9186 R=0.9173 F1=0.9175
+
+>>> Huấn luyện: SVM ...
+C:\Users\FPT SHOP\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\sklearn\svm\_base.py:236: FutureWarning: The `probability` parameter was deprecated in 1.9 and will be removed in version 1.11. Use `CalibratedClassifierCV(SVC(), ensemble=False)` instead of `SVC(probability=True)`
+  warnings.warn(
+   Val Acc=0.9266 | Weighted P=0.9280 R=0.9266 F1=0.9268
+   Test Acc=0.9208 | Weighted P=0.9218 R=0.9208 F1=0.9209
+
+>>> Huấn luyện: MLP ...
+   Val Acc=0.9281 | Weighted P=0.9286 R=0.9281 F1=0.9281
+   Test Acc=0.9232 | Weighted P=0.9235 R=0.9232 F1=0.9233
+
+[Bảng xếp hạng mô hình (Validation)]
+             model  val_acc  val_prec  val_rec  val_f1
+               MLP   0.9281    0.9286   0.9281  0.9281
+               SVM   0.9266    0.9280   0.9266  0.9268
+      RandomForest   0.9188    0.9192   0.9188  0.9188
+LogisticRegression   0.9158    0.9171   0.9158  0.9160
+
+[Bảng xếp hạng mô hình (Test)]
+             model  test_acc  test_prec  test_rec  test_f1
+               MLP    0.9232     0.9235    0.9232   0.9233
+               SVM    0.9208     0.9218    0.9208   0.9209
+LogisticRegression    0.9173     0.9186    0.9173   0.9175
+      RandomForest    0.9163     0.9165    0.9163   0.9163
+
+[CHỌN MÔ HÌNH TỐT NHẤT - Validation] MLP
+
+[Báo cáo chi tiết trên Test]
+              precision    recall  f1-score   support
+
+    BARBUNYA       0.93      0.94      0.94       198
+      BOMBAY       1.00      1.00      1.00        78
+        CALI       0.92      0.94      0.93       245
+    DERMASON       0.92      0.90      0.91       532
+       HOROZ       0.95      0.94      0.94       279
+       SEKER       0.95      0.96      0.95       304
+        SIRA       0.86      0.88      0.87       396
+
+    accuracy                           0.92      2032
+   macro avg       0.94      0.94      0.94      2032
+weighted avg       0.92      0.92      0.92      2032
+
+
+KẾT QUẢ CUỐI CÙNG (Test):
+   Accuracy : 0.9232 (92.32%)
+   Weighted Precision   : 0.9235
+   Weighted Recall      : 0.9232
+   Weighted F1-score    : 0.9233
+
+[THAO TÁC LƯU] Đã lưu vào E:/học Máy/dry_bean_classifier/models/
+   - best_model.joblib
+   - class_names.pkl
+   - confusion_matrix.png
+   - dataset_stats.json
+   - feature_names.pkl
+   - labels.pkl
+   - LogisticRegression.joblib
+   - MLP.joblib
+   - model_comparison.json
+   - RandomForest.joblib
+   - scaler.joblib
+   - SVM.joblib
+   - training_info.pkl
+[SAVE] Confusion matrix -> E:/học Máy/dry_bean_classifier/models/confusion_matrix.png
+
+============================================================
+           GIAI ĐOẠN 1 HOÀN TẤT
+           Accuracy trên Test: 92.32%
+============================================================
