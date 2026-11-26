@@ -749,6 +749,9 @@
         <div id="result" class="hidden mt-8">
           <h2 class="section-title">🎯 Kết quả dự đoán</h2>
           <div class="result-card p-6 sm:p-8">
+            <!-- Ô CHỮ HIỂN THỊ ĐỐI CHIẾU VỚI MẪU FILE TEST -->
+            <div id="compare-box" class="hidden mb-6"></div>
+
             <div class="result-header">
               <div id="bean-icon" class="result-icon">🌱</div>
               <div class="flex-1 min-w-0">
@@ -760,7 +763,6 @@
                 <div class="text-xs text-slate-400 font-semibold uppercase tracking-wider mt-0.5">Độ tin cậy</div>
               </div>
             </div>
-            <div id="compare-box" class="hidden my-5"></div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6 my-6">
               <div>
                 <p class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">Phân bố xác suất theo giống</p>
@@ -1636,6 +1638,8 @@
       btn.innerHTML = loading ? '<span class="loader"></span> Đang xử lý...' : text;
     }
 
+    let currentLoadedSample = null;
+
     // Logic nạp dữ liệu mẫu từ test_data.csv
     async function loadTestSample(className = null) {
       const statusBox = document.getElementById('sample-status-box');
@@ -1649,6 +1653,11 @@
           showToast(json.error || 'Không tải được mẫu test', true);
           return;
         }
+
+        currentLoadedSample = {
+          index: json.index,
+          actual_class: json.actual_class
+        };
 
         const features = json.features;
         Object.keys(features).forEach(k => {
@@ -1811,8 +1820,48 @@
       const compareBox = document.getElementById('compare-box');
       if (actual) {
         const ok = actual === name;
-        compareBox.className = 'mb-6 rounded-2xl border p-4 ' + (ok ? 'bg-emerald-50/80 border-emerald-200 text-emerald-900' : 'bg-rose-50/80 border-rose-200 text-rose-900');
-        compareBox.innerHTML = '<div class="flex items-center gap-3.5"><span class="text-2xl">' + (ok ? '✅' : '❌') + '</span><div><p class="font-bold text-sm ' + (ok ? 'text-emerald-800' : 'text-rose-800') + '">' + (ok ? 'Đúng giống thực tế!' : 'Không đúng giống thực tế') + '</p><p class="text-xs text-slate-600 mt-0.5">Bạn chọn: <strong class="text-slate-800">' + actual + '</strong> &nbsp;|&nbsp; Mô hình dự đoán: <strong class="text-slate-800">' + name + '</strong></p></div></div>';
+        const isFromTest = currentLoadedSample && currentLoadedSample.actual_class === actual;
+        const sampleTag = isFromTest
+          ? `<span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold ${ok ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : 'bg-rose-100 text-rose-800 border border-rose-300'}">📋 Mẫu #${currentLoadedSample.index} (test_data.csv)</span>`
+          : `<span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 border border-slate-300">Nhập thủ công</span>`;
+
+        compareBox.className = 'mb-6 rounded-2xl border p-5 shadow-sm transition-all ' + (ok ? 'bg-emerald-50/90 border-emerald-300/90 text-emerald-950' : 'bg-rose-50/90 border-rose-300/90 text-rose-950');
+        compareBox.innerHTML = `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b ${ok ? 'border-emerald-200/80' : 'border-rose-200/80'}">
+            <div class="flex items-center gap-3">
+              <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl text-xl font-bold ${ok ? 'bg-emerald-600 text-white shadow-xs' : 'bg-rose-600 text-white shadow-xs'}">
+                ${ok ? '✓' : '✕'}
+              </span>
+              <div>
+                <h4 class="text-base font-bold ${ok ? 'text-emerald-900' : 'text-rose-900'}">
+                  ${ok ? 'DỰ ĐOÁN CHÍNH XÁC (Khớp hoàn toàn với mẫu test)' : 'DỰ ĐOÁN CHƯA CHÍNH XÁC (Lệch với mẫu test)'}
+                </h4>
+                <p class="text-xs ${ok ? 'text-emerald-700' : 'text-rose-700'} mt-0.5">
+                  ${isFromTest ? 'Đối chiếu trực tiếp với nhãn gốc trong file test_data.csv' : 'Đối chiếu với giống thực tế được chọn'}
+                </p>
+              </div>
+            </div>
+            <div>${sampleTag}</div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-3.5 text-xs">
+            <div class="bg-white/90 rounded-xl p-3 border ${ok ? 'border-emerald-200' : 'border-rose-200'}">
+              <span class="text-slate-500 font-semibold block mb-1">Giống thực tế (File test):</span>
+              <strong class="text-sm font-bold text-slate-900">${actual}</strong>
+            </div>
+            <div class="bg-white/90 rounded-xl p-3 border ${ok ? 'border-emerald-200' : 'border-rose-200'}">
+              <span class="text-slate-500 font-semibold block mb-1">Mô hình dự đoán (${json.model_used || 'MLP'}):</span>
+              <strong class="text-sm font-bold ${ok ? 'text-emerald-600' : 'text-rose-600'}">${name}</strong>
+            </div>
+            <div class="bg-white/90 rounded-xl p-3 border ${ok ? 'border-emerald-200' : 'border-rose-200'}">
+              <span class="text-slate-500 font-semibold block mb-1">Độ tin cậy mô hình:</span>
+              <strong class="text-sm font-bold font-mono ${ok ? 'text-emerald-600' : 'text-slate-900'}">${conf.toFixed(2)}%</strong>
+            </div>
+          </div>
+          <p class="text-xs ${ok ? 'text-emerald-800' : 'text-rose-800'} mt-3.5 font-medium flex items-center gap-1.5">
+            <span>${ok ? '🎉' : '⚠️'}</span>
+            <span>${ok ? 'Kết quả: Mô hình đã nhận diện chính xác 100% mẫu hạt đậu này so với dữ liệu gốc của tập kiểm thử.' : 'Kết quả: Mô hình dự đoán khác với nhãn gốc (thường gặp giữa các giống có độ tương đồng hình thái cao như SIRA và DERMASON).'}</span>
+          </p>
+        `;
         compareBox.classList.remove('hidden');
       } else {
         compareBox.classList.add('hidden'); compareBox.innerHTML = '';
