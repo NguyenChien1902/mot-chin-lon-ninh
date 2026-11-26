@@ -26,6 +26,7 @@ import pandas as pd
 BASE_DIR = Path(__file__).resolve().parent
 MODELS_DIR = BASE_DIR / "models"
 DATA_CSV  = Path("E:/học Máy/dry_bean_classifier/data_clean.csv")
+TEST_CSV  = BASE_DIR / "test_data.csv"
 
 app = FastAPI(title="Dry Bean Classifier API")
 
@@ -35,10 +36,11 @@ scaler = None
 class_names: list[str] = []
 feature_names: list[str] = []
 models: dict[str, object] = {}
+test_df: pd.DataFrame | None = None
 
 
 def load_artifacts():
-    global model, scaler, class_names, feature_names, models
+    global model, scaler, class_names, feature_names, models, test_df
     model = joblib.load(MODELS_DIR / "best_model.joblib")
     scaler = joblib.load(MODELS_DIR / "scaler.joblib")
     class_names = joblib.load(MODELS_DIR / "class_names.pkl")
@@ -54,6 +56,11 @@ def load_artifacts():
             models[name] = joblib.load(p)
             print(f"[OK] Đã nạp model: {name}")
     print(f"[OK] Tổng số model sẵn sàng: {len(models)}")
+
+    # Nạp dữ liệu test_data.csv
+    if TEST_CSV.exists():
+        test_df = pd.read_csv(TEST_CSV)
+        print(f"[OK] Đã nạp test_data: {len(test_df)} mẫu")
 
 
 load_artifacts()
@@ -170,6 +177,65 @@ async def predict(request: Request):
 async def bean_list():
     """Trả về danh sách 7 giống đậu (dùng cho dropdown/placeholder)."""
     return JSONResponse({"beans": class_names})
+
+
+@app.get("/api/test-sample")
+async def get_test_sample(class_name: str | None = None, index: int | None = None, random: bool = True):
+    """Lấy mẫu dữ liệu từ file test_data.csv để thử nghiệm dự đoán."""
+    if test_df is None or test_df.empty:
+        return JSONResponse({"success": False, "error": "Chưa nạp file test_data.csv"}, status_code=404)
+    
+    df_pool = test_df
+    if class_name and class_name.strip():
+        c_upper = class_name.strip().upper()
+        df_pool = test_df[test_df["Class"].str.upper() == c_upper]
+        if df_pool.empty:
+            return JSONResponse({"success": False, "error": f"Không tìm thấy mẫu giống: {class_name}"}, status_code=404)
+
+    if index is not None and 0 <= index < len(test_df):
+        row = test_df.iloc[index]
+        sample_idx = int(index)
+    else:
+        sample_row = df_pool.sample(n=1)
+        sample_idx = int(sample_row.index[0])
+        row = sample_row.iloc[0]
+
+    actual_class = str(row["Class"])
+    features = {k: float(row[k]) for k in FEATURE_KEYS if k in row}
+
+    return JSONResponse({
+        "success": True,
+        "index": sample_idx,
+        "actual_class": actual_class,
+        "features": features,
+        "total_test_samples": len(test_df)
+    })
+
+
+@app.get("/api/test-samples-list")
+async def get_test_samples_list(class_name: str | None = None, limit: int = 50):
+    """Trả về danh sách tóm tắt các mẫu trong test_data để hiển thị danh sách chọn."""
+    if test_df is None or test_df.empty:
+        return JSONResponse({"success": False, "samples": []})
+    
+    df_pool = test_df
+    if class_name and class_name.strip():
+        df_pool = test_df[test_df["Class"].str.upper() == class_name.strip().upper()]
+    
+    sample_items = []
+    sample_slice = df_pool.head(min(limit, len(df_pool)))
+    for idx, r in sample_slice.iterrows():
+        sample_items.append({
+            "index": int(idx),
+            "class_name": str(r["Class"]),
+            "area": round(float(r["Area"]), 1),
+            "perimeter": round(float(r["Perimeter"]), 1)
+        })
+    return JSONResponse({
+        "success": True,
+        "total": len(df_pool),
+        "samples": sample_items
+    })
 
 
 @app.get("/api/stats")

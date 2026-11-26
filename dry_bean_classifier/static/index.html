@@ -659,6 +659,43 @@
           <h2 class="section-title">🔮 Dự đoán giống đậu</h2>
           <p class="section-subtitle">Nhập 16 đặc trưng hình thái của hạt đậu để phân loại giống</p>
           <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-7 bean-card">
+            <!-- KHỐI CHỌN MẪU DỮ LIỆU TỪ TEST_DATA -->
+            <div class="bg-gradient-to-r from-emerald-50/90 via-teal-50/70 to-emerald-50/90 rounded-xl border border-emerald-200/80 p-4 mb-6">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+                <div class="flex items-center gap-2.5">
+                  <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-emerald-600 text-white font-bold text-sm shadow-xs">📋</span>
+                  <div>
+                    <h3 class="text-sm font-bold text-slate-900">Chọn dữ liệu mẫu từ file test_data.csv</h3>
+                    <p class="text-xs text-slate-500">Tập kiểm thử gồm 2.032 mẫu độc lập thuộc 7 giống đậu</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button type="button" id="btn-sample-random" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg transition shadow-xs cursor-pointer">
+                    <span>🎲</span> Lấy mẫu ngẫu nhiên
+                  </button>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-1.5 pt-1">
+                <span class="text-xs font-semibold text-slate-600 mr-1">Lấy mẫu theo giống:</span>
+                <button type="button" class="btn-sample-class text-xs font-bold px-2.5 py-1 rounded-md bg-white hover:bg-emerald-100 text-slate-700 border border-slate-200 hover:border-emerald-300 transition cursor-pointer" data-class="BARBUNYA">BARBUNYA</button>
+                <button type="button" class="btn-sample-class text-xs font-bold px-2.5 py-1 rounded-md bg-white hover:bg-emerald-100 text-slate-700 border border-slate-200 hover:border-emerald-300 transition cursor-pointer" data-class="BOMBAY">BOMBAY</button>
+                <button type="button" class="btn-sample-class text-xs font-bold px-2.5 py-1 rounded-md bg-white hover:bg-emerald-100 text-slate-700 border border-slate-200 hover:border-emerald-300 transition cursor-pointer" data-class="CALI">CALI</button>
+                <button type="button" class="btn-sample-class text-xs font-bold px-2.5 py-1 rounded-md bg-white hover:bg-emerald-100 text-slate-700 border border-slate-200 hover:border-emerald-300 transition cursor-pointer" data-class="DERMASON">DERMASON</button>
+                <button type="button" class="btn-sample-class text-xs font-bold px-2.5 py-1 rounded-md bg-white hover:bg-emerald-100 text-slate-700 border border-slate-200 hover:border-emerald-300 transition cursor-pointer" data-class="HOROZ">HOROZ</button>
+                <button type="button" class="btn-sample-class text-xs font-bold px-2.5 py-1 rounded-md bg-white hover:bg-emerald-100 text-slate-700 border border-slate-200 hover:border-emerald-300 transition cursor-pointer" data-class="SEKER">SEKER</button>
+                <button type="button" class="btn-sample-class text-xs font-bold px-2.5 py-1 rounded-md bg-white hover:bg-emerald-100 text-slate-700 border border-slate-200 hover:border-emerald-300 transition cursor-pointer" data-class="SIRA">SIRA</button>
+              </div>
+
+              <div id="sample-status-box" class="hidden mt-3 p-2.5 bg-white border border-emerald-300 rounded-lg text-xs flex items-center justify-between gap-2 text-emerald-800">
+                <div class="flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                  <span id="sample-status-text">Đã nạp mẫu thành công</span>
+                </div>
+                <span class="text-[11px] font-semibold text-slate-400">test_data.csv</span>
+              </div>
+            </div>
+
             <form id="bean-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <div class="feature-card"><label>Diện tích (Area)</label><input class="input-field" name="Area" type="number" step="any" placeholder="0" value="53048.46" /><input type="range" class="slider w-full" data-feature="Area" min="20420" max="254616" step="100" value="53048" /></div>
               <div class="feature-card"><label>Chu vi (Perimeter)</label><input class="input-field" name="Perimeter" type="number" step="any" placeholder="0" value="854.99" /><input type="range" class="slider w-full" data-feature="Perimeter" min="524.736" max="1985.37" step="1" value="855" /></div>
@@ -1598,6 +1635,61 @@
       btn.disabled = loading;
       btn.innerHTML = loading ? '<span class="loader"></span> Đang xử lý...' : text;
     }
+
+    // Logic nạp dữ liệu mẫu từ test_data.csv
+    async function loadTestSample(className = null) {
+      const statusBox = document.getElementById('sample-status-box');
+      const statusText = document.getElementById('sample-status-text');
+      try {
+        let url = '/api/test-sample';
+        if (className) url += '?class_name=' + encodeURIComponent(className);
+        const res = await fetch(url);
+        const json = await res.json();
+        if (!json.success) {
+          showToast(json.error || 'Không tải được mẫu test', true);
+          return;
+        }
+
+        const features = json.features;
+        Object.keys(features).forEach(k => {
+          const inp = form.querySelector(`input[name="${k}"]`);
+          if (inp) {
+            inp.value = features[k];
+            inp.classList.remove('error');
+          }
+          const slider = form.querySelector(`input[type="range"][data-feature="${k}"]`);
+          if (slider) {
+            slider.value = features[k];
+          }
+        });
+
+        const actualSelect = document.getElementById('actual-class');
+        if (actualSelect && json.actual_class) {
+          actualSelect.value = json.actual_class;
+        }
+
+        if (statusBox && statusText) {
+          statusText.innerHTML = `Đã nạp <strong>Mẫu #${json.index}</strong> từ <code>test_data.csv</code> — Giống thực tế: <strong class="text-emerald-700">${json.actual_class}</strong>`;
+          statusBox.classList.remove('hidden');
+        }
+
+        showToast(`Đã nạp mẫu #${json.index} (${json.actual_class})`);
+      } catch (err) {
+        showToast('Không thể kết nối đến máy chủ để lấy mẫu test.', true);
+      }
+    }
+
+    const btnSampleRandom = document.getElementById('btn-sample-random');
+    if (btnSampleRandom) {
+      btnSampleRandom.addEventListener('click', () => loadTestSample());
+    }
+
+    document.querySelectorAll('.btn-sample-class').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        const c = e.target.dataset.class;
+        loadTestSample(c);
+      });
+    });
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
