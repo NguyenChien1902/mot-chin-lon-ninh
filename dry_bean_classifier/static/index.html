@@ -1487,6 +1487,34 @@
         const dist = stats.class_distribution;
         const labels = Object.keys(dist);
         const values = Object.values(dist);
+        const classLabelsPlugin = {
+          id: 'classLabels',
+          afterDatasetsDraw(chart) {
+            const { ctx, data } = chart;
+            const meta = chart.getDatasetMeta(0);
+            if (!meta) return;
+            meta.data.forEach((bar, index) => {
+              const count = data.datasets[0].data[index];
+              const label = data.labels[index];
+              const formattedCount = Number(count).toLocaleString('vi-VN');
+
+              ctx.save();
+              ctx.textAlign = 'center';
+
+              // Số lượng mẫu (Ví dụ: 3.546 mẫu)
+              ctx.font = 'bold 11px "JetBrains Mono", monospace';
+              ctx.fillStyle = '#0f172a';
+              ctx.fillText(formattedCount + ' mẫu', bar.x, bar.y - 18);
+
+              // Tên giống đậu (Ví dụ: DERMASON)
+              ctx.font = 'bold 11px "Plus Jakarta Sans", sans-serif';
+              ctx.fillStyle = (beanColors[label] || {}).bar || '#059669';
+              ctx.fillText(label, bar.x, bar.y - 5);
+              ctx.restore();
+            });
+          }
+        };
+
         window.classChart = new Chart(document.getElementById('class-chart'), {
           type: 'bar',
           data: { labels, datasets: [{ data: values, backgroundColor: labels.map(b => (beanColors[b] || {}).bar || '#10b981'), borderRadius: 8, borderSkipped: false }] },
@@ -1497,13 +1525,14 @@
               legend: { display: false },
               tooltip: {
                 callbacks: {
-                  label: ctx => ctx.parsed.y + ' mẫu'
+                  label: ctx => ctx.parsed.y.toLocaleString('vi-VN') + ' mẫu'
                 }
               }
             },
             scales: {
               y: {
                 beginAtZero: true,
+                suggestedMax: Math.max(...values) * 1.18,
                 grid: { color: '#f1f5f9' },
                 ticks: {
                   color: '#64748b',
@@ -1516,15 +1545,16 @@
               x: {
                 grid: { display: false },
                 ticks: {
-                  color: '#475569',
-                  font: { size: 10.5, weight: '600', family: "'Plus Jakarta Sans', sans-serif" },
+                  color: '#334155',
+                  font: { size: 11, weight: '700', family: "'Plus Jakarta Sans', sans-serif" },
                   callback: function(value) {
-                    return (beanColors[value] || {}).name || value;
+                    return this.getLabelForValue(value) || labels[value] || value;
                   }
                 }
               }
             }
-          }
+          },
+          plugins: [classLabelsPlugin]
         });
       } catch (e) { console.warn('stats', e); }
 
