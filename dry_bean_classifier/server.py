@@ -25,7 +25,6 @@ import pandas as pd
 # ---------------------------------------------------------------------------
 BASE_DIR = Path(__file__).resolve().parent
 MODELS_DIR = BASE_DIR / "models"
-DATA_CSV  = Path("E:/học Máy/dry_bean_classifier/data_clean.csv")
 TEST_CSV  = BASE_DIR / "test_data.csv"
 
 app = FastAPI(title="Dry Bean Classifier API")
