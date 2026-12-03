@@ -11,6 +11,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
   <style>
     :root {
+      --header-height: 73px;
       --primary: #059669;
       --primary-hover: #047857;
       --primary-gradient: linear-gradient(135deg, #059669 0%, #10b981 50%, #0d9488 100%);
@@ -65,7 +66,7 @@
     }
     .header-inner {
       max-width: 1440px; margin: 0 auto;
-      padding: 0 28px; height: 72px;
+      padding: 0 28px; height: calc(var(--header-height) - 1px);
       display: flex; align-items: center; justify-content: space-between; gap: 24px;
     }
     .header-left { display: flex; align-items: center; gap: 16px; }
@@ -114,7 +115,9 @@
       transition: transform .25s ease;
     }
     .sidebar-header {
-      padding: 24px 20px 20px;
+      height: var(--header-height);
+      flex-shrink: 0;
+      padding: 0 20px;
       display: flex; align-items: center; gap: 10px;
       background: rgba(255, 255, 255, 0.45);
       border-bottom: 1px solid #d3dfc6;
