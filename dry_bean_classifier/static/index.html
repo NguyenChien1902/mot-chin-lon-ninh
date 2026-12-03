@@ -100,7 +100,13 @@
 
     .sidebar {
       position: fixed; top: 0; left: 0; bottom: 0; width: 280px;
-      background: linear-gradient(180deg, #059669 0%, #047857 50%, #064e3b 100%);
+      background-color: #06362c;
+      background-image:
+        linear-gradient(180deg, rgba(6, 54, 44, 0.76), rgba(4, 35, 29, 0.86)),
+        url('/static/sidebar-background.png');
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
       border-right: 1px solid rgba(255, 255, 255, 0.15);
       box-shadow: 4px 0 24px rgba(5, 150, 105, 0.2);
       z-index: 50;
@@ -125,7 +131,7 @@
     }
     .menu-link:hover { background: rgba(255,255,255,.15); color: #fff; transform: translateX(3px); }
     .menu-link.active {
-      background: rgba(255, 255, 255, 0.22);
+      background: rgba(7, 62, 44, 0.94);
       border: 1px solid rgba(255, 255, 255, 0.35);
       color: #fff; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
       position: relative; font-weight: 700;
@@ -133,6 +139,10 @@
     .menu-link.active::before {
       content: ''; position: absolute; left: 0; top: 50%; transform: translateY(-50%);
       width: 4px; height: 26px; border-radius: 0 4px 4px 0; background: #fff;
+    }
+    .sidebar .menu-link:focus-visible {
+      outline: 2px solid #d1fae5;
+      outline-offset: 3px;
     }
     .menu-icon { font-size: 1.15rem; width: 26px; text-align: center; }
     .menu-label { flex: 1; }
