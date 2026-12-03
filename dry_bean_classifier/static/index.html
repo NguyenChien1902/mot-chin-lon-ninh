@@ -360,9 +360,17 @@
           <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div class="chart-box">
               <h3>Phân bố lớp (Class Distribution)</h3>
+              <p class="text-xs text-slate-500 mb-4">Toàn bộ dữ liệu sau lọc trùng: 13.543 mẫu.</p>
               <div class="relative" style="height:280px"><canvas id="class-chart"></canvas></div>
             </div>
             <div class="chart-box">
+              <h3>Phân bố lớp sau SMOTE–Tomek</h3>
+              <p class="text-xs text-slate-500 mb-4" id="smote-dashboard-summary" aria-live="polite">Tập Train sau xử lý cân bằng lớp. Đang tải số liệu…</p>
+              <div class="relative" style="height:280px"><canvas id="smote-dashboard-chart" role="img" aria-label="Phân bố 7 giống đậu trong tập Train sau SMOTE–Tomek" aria-describedby="smote-dashboard-summary smote-dashboard-values"></canvas></div>
+              <p id="smote-dashboard-values" class="sr-only"></p>
+              <p class="text-xs text-slate-500 mt-4">SMOTE–Tomek chỉ áp dụng trên tập Train; tập Validation và Test được giữ nguyên.</p>
+            </div>
+            <div class="chart-box md:col-span-2">
               <h3>So sánh mô hình (Test Accuracy)</h3>
               <div class="relative" style="height:280px"><canvas id="model-chart"></canvas></div>
             </div>
@@ -1442,6 +1450,7 @@
 
       if (tab === 'dashboard') {
         if (window.classChart) window.classChart.resize();
+        if (window.smoteDashboardChart) window.smoteDashboardChart.resize();
         if (window.modelChart) window.modelChart.resize();
       } else if (tab === 'smote') {
         initSmoteCharts();
@@ -1484,7 +1493,7 @@
         document.getElementById('stat-features').textContent = stats.num_features;
         document.getElementById('stat-classes').textContent = stats.num_classes;
 
-        const dist = stats.class_distribution;
+        function createDistributionChart(canvasId, dist) {
         const labels = Object.keys(dist);
         const values = Object.values(dist);
         const classLabelsPlugin = {
@@ -1515,7 +1524,7 @@
           }
         };
 
-        window.classChart = new Chart(document.getElementById('class-chart'), {
+        return new Chart(document.getElementById(canvasId), {
           type: 'bar',
           data: { labels, datasets: [{ data: values, backgroundColor: labels.map(b => (beanColors[b] || {}).bar || '#10b981'), borderRadius: 8, borderSkipped: false }] },
           options: {
@@ -1556,7 +1565,22 @@
           },
           plugins: [classLabelsPlugin]
         });
-      } catch (e) { console.warn('stats', e); }
+        }
+        window.classChart = createDistributionChart('class-chart', stats.class_distribution);
+        const smote = stats.smote_tomek;
+        if (smote && smote.class_distribution) {
+          window.smoteDashboardChart = createDistributionChart('smote-dashboard-chart', smote.class_distribution);
+          document.getElementById('smote-dashboard-summary').textContent =
+            'Tập Train sau SMOTE–Tomek: ' + smote.total_samples.toLocaleString('vi-VN') + ' mẫu · 7 giống đậu.';
+          document.getElementById('smote-dashboard-values').textContent = Object.entries(smote.class_distribution)
+            .map(([name, count]) => name + ': ' + count.toLocaleString('vi-VN') + ' mẫu').join('; ');
+        } else {
+          document.getElementById('smote-dashboard-summary').textContent = 'Chưa có số liệu phân bố sau SMOTE–Tomek.';
+        }
+      } catch (e) {
+        document.getElementById('smote-dashboard-summary').textContent = 'Không tải được số liệu. Vui lòng tải lại trang.';
+        console.warn('stats', e);
+      }
 
       try {
         const cmp = await (await fetch('/api/models')).json();

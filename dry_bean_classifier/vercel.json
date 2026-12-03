@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "functions": {
     "server.py": {
-      "excludeFiles": "{train.py,e2e_test.py,*.log,__pycache__/**}"
+      "excludeFiles": "{train.py,e2e_test.py,test_*.py,*.log,__pycache__/**}"
     }
   }
 }

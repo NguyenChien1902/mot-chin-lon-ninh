@@ -11,6 +11,18 @@
     "BARBUNYA": 1322,
     "BOMBAY": 522
   },
+  "smote_tomek": {
+    "total_samples": 16600,
+    "class_distribution": {
+      "DERMASON": 2308,
+      "SIRA": 2280,
+      "SEKER": 2409,
+      "HOROZ": 2398,
+      "CALI": 2368,
+      "BARBUNYA": 2356,
+      "BOMBAY": 2481
+    }
+  },
   "feature_stats": {
     "Area": {
       "min": 20420.0,
